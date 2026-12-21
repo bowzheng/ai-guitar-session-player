@@ -57,3 +57,13 @@ cmp FromMidi/Replay.wav FromKeys/Replay.wav
 ## Logic 工作流与兼容边界
 
 导入同一 MIDI Region，保留原通道，禁用统一通道重映射、移调和破坏扫弦偏移的强制量化。不要拆分成六个乐器。普通音源可能把开关当成低音播放。当前优先把 Replay.wav 放在 Logic 音频轨中使用 Amp Designer。Logic 导出若改变轨道格式、控制器、同 tick 顺序或丢失元数据，需重新检查。SMF 1、多速度、任意 DAW 往返与实时 AU 不在本版验收范围内。
+
+## Phase 2 试验扩展 VG-MIDI/1.1
+
+本节只扩展特定文件。未使用中间掌压和指定分音的乐句仍写 VG-MIDI/1.0。1.1 读取器也接受 1.0 和未标记的旧文件。旧读取器会拒绝 1.1。保留开头版本文本，避免 DAW 再导出时丢失含义。
+
+- CC21 取 0–127。0 放开，127 全闷，1–126 按 127 归一化写入 GRM 原生 feel.palm 和 feel.pressure。GRM 对压力插值并按 1/16 步长取整。当前为按发音设置、十六分格共享掌压，不能在一个持续音内任意改变压力。同格出现不同值且有中间深度时拒绝。0 与 127 的原有组合保持不变。Key Switch 模式先发 25，再用 CC21 指定中间值。
+- 新增 CC27 控制目标分音。0 恢复 GRM 默认，触弦泛音接受 2–12，捏弦泛音接受 2–8。每次发音前重发，普通音归零。能否激发和强度仍由 GRM 的拨弦位置与琴弦参数决定。
+- 三种推弦沿用独立 Pitch Bend。bendUp 在音长的 25% 到达目标并保持，bendRelease 在 25% 到达、60% 开始回落、85% 回中，prebendRelease 从目标起音、40% 开始回落、75% 回中。轨迹沿用 GRM articulation_tool.hpp 的预设。第一个轮值放在 Note On 同 tick 之后，离线引擎会在预推起音时应用。关音后立即回中。
+
+运行 python3 player.py expression.json NewTake 和 python3 vg_midi.py NewTake/Left.mid --render ReplayTake。若需要 Key Switch，加 --keyswitch 到第一条命令。旧版 bend 的曲线和默认音色不变。

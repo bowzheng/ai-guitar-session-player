@@ -43,3 +43,7 @@ python3 "$VG/scripts/player.py" "$VG/scripts/lead.json" "Take03"
 ## MIDI 协议 v1.0
 
 参阅 [协议、单轨奏法表与回放命令](phase1/MIDI.md) 和 [机器可读映射](phase1/protocol.json)。安装后可用 vg_midi.py 从 MIDI 直接重建一把吉他的 DI。示例 demo.json 支持默认 CC 与 --keyswitch 两种导出。
+
+## Phase 2 · 首批奏法预览
+
+[六小节演奏谱](phase1/expression.json) 使用分级掌根制音、三种推弦轨迹及指定分音。只使用 GRM 原有演奏模型。详见 [谱面字段](phase1/README.md) 与 [MIDI 扩展](phase1/MIDI.md)。在本分支运行 bash install.sh，回到 main 后重新安装即可切换稳定版。update.sh 只更新 main 分支。

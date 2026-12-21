@@ -15,11 +15,46 @@ def vlq(v):
  b=[v&127];v>>=7
  while v:b.append(128|(v&127));v>>=7
  return bytes(reversed(b))
+EXT = SPEC["extension"]["id"]
+# Piecewise linear envelopes per the upstream GRM ArticulationTool.
+SHAPES = {
+    "bendUp": [(0,0),(.25,1)],
+    "bendRelease": [(0,0),(.25,1),(.6,1),(.85,0)],
+    "prebendRelease": [(0,1),(.4,1),(.75,0)]
+}
+
+def envelope(extra,amount):
+    return [(t,v*amount) for t,v in SHAPES[extra["shape"]]]
+
+def engine_row(event):
+    row=list(event[:11])
+    extra=event[11] if len(event)>11 else {}
+    row[5]=extra.get("depth",127*row[5])
+    row.append(extra.get("partial",0))
+    if "shape" in extra:
+        points=envelope(extra,row[8])
+        row[8]=-1
+        row.append(len(points))
+        row.extend(v for pt in points for v in pt)
+    return ' '.join(map(str,row))
+
+def wheel_curve(points,duration):
+    for tick in sorted({int(i*duration/32) for i in range(32)} |
+                       {min(duration-1,round(t*duration)) for t,_ in points}):
+        at=tick/duration
+        value=points[-1][1]
+        for (t0,v0),(t1,v1) in zip(points,points[1:]):
+            if at<=t1:
+                value=v0+(v1-v0)*(at-t0)/(t1-t0)
+                break
+        yield tick,8192+round(8191*value/12)
+
 def midi(path,bpm,ev,bars,seed=42,keyswitch=False):
  q=SPEC["ppq"];msgs=[]
  def put(t,priority,*data):msgs.append((t,priority,bytes(data)))
  if not 0<=seed<=2147483647:raise ValueError("seed out of range")
- label=f"{VERSION} seed={seed}".encode()
+ version=EXT if any(len(e)>11 and ('depth' in e[11] or 'partial' in e[11]) for e in ev) else VERSION
+ label=f"{version} seed={seed}".encode()
  put(0,-12,255,1,len(label),*label)
  put(0,-2,255,81,3,*round(6e7/bpm).to_bytes(3,'big'))
  put(0,-1,255,88,4,4,2,24,8)
@@ -28,7 +63,10 @@ def midi(path,bpm,ev,bars,seed=42,keyswitch=False):
   for i,(cc,value) in enumerate([(101,0),(100,0),(6,12),(38,0),(101,127),(100,127)]):
    put(0,-10+i,176+ch,cc,value)
  last_pitch={}
- for s,p,t,d,v,m,x,a,b,u,w in ev:
+ for e in ev:
+  s,p,t,d,v,m,x,a,b,u,w=e[:11]
+  extra=e[11] if len(e)>11 else {}
+  depth=extra.get('depth',127*m)
   on=round(t*q);off=round((t+d)*q);key=OPEN[s]+p
   if off<=on or off>bars*4*q or on<0:raise ValueError("invalid quantized duration")
   if a>5 or not 0<=p<=19 or not 0<=s<6 or not 0<=b<=3 or not 0<=w<=3:raise ValueError("invalid gesture")
@@ -42,11 +80,17 @@ def midi(path,bpm,ev,bars,seed=42,keyswitch=False):
    last_pitch[s]=p
   else:
    put(on,2,176+s,20,code)
-   put(on,2,176+s,21,127*m)
+   put(on,2,176+s,21,depth)
+  if keyswitch and depth not in (0,127):put(on,2,176+s,21,depth)
+  if version==EXT:put(on,2,176+s,27,extra.get('partial',0))
   put(on,2,176+s,22,127*u)
   put(on,2,176+s,23,round(w*32))
   put(on,3,144+s,key,round(127*v));put(off,0,128+s,key,0)
-  if b:
+  if 'shape' in extra:
+   for tick,val in wheel_curve(envelope(extra,b),off-on):
+    put(on+tick,4,224+s,val&127,val>>7)
+   put(off,1,224+s,0,64)
+  elif b:
    for i in range(32):
     val=8192+round(8191*b/12*max(0,min(1,i/11.2,(30.4-i)/8.64)))
     put(on+int(i*(off-on)/32),4,224+s,val&127,val>>7)
@@ -122,8 +166,8 @@ def decode(raw):
         if status==255:
             if k==1 and v.startswith(b'VG-MIDI/'):
                 tag,sep,num=v.partition(b' seed=')
-                require(t==0 and version=='legacy' and tag==VERSION.encode() and sep and num.isdigit(),'invalid version or seed')
-                version=VERSION
+                require(t==0 and version=='legacy' and tag in (VERSION.encode(),EXT.encode()) and sep and num.isdigit(),'invalid version or seed')
+                version=tag.decode()
                 seed=int(num)
                 require(seed<=2147483647,'seed out of range')
             if k==81:
@@ -141,8 +185,12 @@ def decode(raw):
                 require(t==0,where+': unexpected RPN change')
                 rpn[ch].append((k,v))
             else:
+                if k==27 and version==EXT:
+                    require(v==0 or 2<=v<=12,where+': invalid partial')
+                    c[k]=v
+                    continue
                 require(k in c,where+': unsupported CC '+str(k))
-                require((k==20 and v<len(ART)) or (k in (21,22) and v in (0,127)) or (k==23 and v<=96),where+': invalid CC value')
+                require((k==20 and v<len(ART)) or (k==21 and version==EXT) or (k in (21,22) and v in (0,127)) or (k==23 and v<=96),where+': invalid CC value')
                 if k==20:direction.pop(ch,None)
                 c[k]=v
             continue
@@ -181,6 +229,9 @@ def decode(raw):
                     require(direction.get(ch,kind)==kind,where+': switch and pitch direction disagree')
             require(fret or (kind not in ('pinch','tap') and not c[23]),where+': fretted note required')
             n=dict(channel=ch+1,fret=fret,start=t,velocity=v,kind=kind,palm=c[21],stroke=c[22],vibrato=c[23],curve=[])
+            if version==EXT:
+                n['partial']=c.get(27,0)
+                require(not n['partial'] or kind=='touch' or (kind=='pinch' and n['partial']<=8),where+': incompatible partial')
             active[ch]=n
             notes.append(n)
         else:
@@ -193,6 +244,12 @@ def decode(raw):
     require(t%(4*q)==0 and 1<=t//(4*q)<=256,'expected 1–256 full bars')
     setup=[(101,0),(100,0),(6,12),(38,0),(101,127),(100,127)]
     require(all(r==setup or (not r and version=='legacy') for r in rpn),'expected RPN 0 ±12 on all strings')
+    if version==EXT:
+        groups={}
+        for n in notes:
+            groups.setdefault(n['start']*4//q,set()).add(n['palm'])
+        for pressures in groups.values():
+            require(len(pressures)==1 or pressures<={0,127},'conflicting hand pressures in one sixteenth')
     return dict(version=version,seed=seed,ppq=q,bars=t//(4*q),bpm=60000000/tempo,notes=notes)
 
 
@@ -209,8 +266,8 @@ def render(doc, out):
         require(n['fret'] or not any(v for _,v in pts),'open-string bend unsupported')
         kind=n['kind']
         attack={'hammer':1,'pull':1,'slide':2,'tap':3,'touch':4,'pinch':5}.get(kind,0)
-        row=[n['channel']-1,n['fret'],start/q,duration/q,n['velocity']/127,n['palm']//127,
-             int(kind=='dead'),attack,-1,n['stroke']//127,n['vibrato']/32,len(pts)]
+        row=[n['channel']-1,n['fret'],start/q,duration/q,n['velocity']/127,n['palm'],
+             int(kind=='dead'),attack,-1,n['stroke']//127,n['vibrato']/32,n.get('partial',0),len(pts)]
         lines.append(' '.join(map(str,row+[v for pt in pts for v in pt])))
     out.mkdir(parents=True,exist_ok=False)
     (out/'decoded.json').write_text(json.dumps(doc,indent=2))

@@ -13,3 +13,7 @@
 GRM Guitar 63ea7aca608fb39ff428171a35c2d0a17b5d99d1 和 cppgrm 385ae0d51170c29705c078cb91f15f8aae4e6093 来自 github.com/innermost47，见各自 LICENSE。新增编排器与封装按 AGPL-3.0-or-later 提供。
 
 协议 v1.0 的新增技法、开关音、弯音与回放规则见 MIDI.md。
+
+## Phase 2 首批现有 GRM 奏法
+
+见 expression.json。每小节的 palmDepth 可为 0–127 整数或逐格 16 个整数，只作用于 m/M。0 表示仍弹最低弦但解除制音，省略默认 127。单音示例 [2,10,0,7,"prebendRelease",2] 表示第二弦第十品预推全音再释放，另有 bendUp 和 bendRelease。触弦泛音 [3,0,0,5,"touch",3] 与捏弦泛音 [3,7,5,5,"pinch",5] 的最后一个数是目标分音序号。部分事件在原 11 个字段后附加对象，使用 depth、partial 或 shape 表示扩展。更多细节见 MIDI.md。

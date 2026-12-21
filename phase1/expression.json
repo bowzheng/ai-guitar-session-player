@@ -1,0 +1,8 @@
+{"bpm":100,"seed":28,"bars":[
+ {"chord":"E5","pattern":"M-m-M-m-M-m-M-m-","palmDepth":[0,0,0,0,32,0,32,0,72,0,72,0,127,0,127,0]},
+ {"chord":"E5","pattern":"M-m-M-m-M-m-D---","palmDepth":[127,0,112,0,88,0,64,0,40,0,16,0,0,0,0,0]},
+ {"chord":"D","pattern":"----------------","notes":[[2,10,0,7,"bendUp",2],[2,10,8,7,"bendRelease",2]]},
+ {"chord":"D","pattern":"----------------","notes":[[2,10,0,7,"prebendRelease",2],[2,10,8,7,"vibrato",0.35]]},
+ {"chord":"E","pattern":"----------------","notes":[[3,0,0,5,"touch",2],[3,0,5,5,"touch",3],[3,0,10,6,"touch",4]]},
+ {"chord":"E","pattern":"----------------","notes":[[3,7,0,5,"pinch",3],[3,7,5,5,"pinch",5],[3,7,10,6,"pick"]]}
+]}

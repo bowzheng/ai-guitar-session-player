@@ -11,11 +11,24 @@ int main(){
  while(std::cin>>id>>tempo>>bars>>seed>>count){
  auto song=Song::blank(bars);song.tempo=tempo;
  for(int i=0;i<count;i++){
- models::RollNote n;double bend;bool up;
- if(!(std::cin>>n.string>>n.fret>>n.start>>n.length>>n.velocity>>n.palm>>n.dead>>n.attack>>bend>>up>>n.vibrato))return 2;
+ models::RollNote n;double bend;bool up; int pressure, partial;
+ if(!(std::cin>>n.string>>n.fret>>n.start>>n.length>>n.velocity>>pressure>>n.dead>>n.attack>>bend>>up>>n.vibrato>>partial))return 2;
+ n.palm=pressure>0;
+ if(pressure>0 && pressure<127){
+   if(song.feel.empty()){
+     auto pick=song.feel.pick;
+     song.feel=FeelCurve::preset_lanes(song.feel_preset,song.meter(),song.steps(),song.feel_rate);
+     song.feel.pick=pick;
+     song.feel.pressure.resize(song.steps(),0.);
+   }
+   const int step=song.feel_step(n.start);
+   if(step<0 || step>=song.steps())return 2;
+   song.feel.pressure[step]=1.;
+   song.feel.palm[step]=pressure/127.;
+ }
  if(n.attack==4 || n.attack==5){
    n.harmonic=n.attack==4 ? models::RollNote::touched : models::RollNote::pinch;
-   n.harmonic_n=0;
+   n.harmonic_n=partial;
    n.attack=models::RollNote::picked;
  }
  if(bend==-1){
