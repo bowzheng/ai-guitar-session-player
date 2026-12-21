@@ -1,0 +1,10 @@
+{"bpm":135,"seed":135,"bars":[
+{"chord":"C","pattern":"M-m-m-m- M-mmD-u-"},
+{"chord":"G","pattern":"M-mmD-m- m-m-D-u-"},
+{"chord":"Am","pattern":"M-m-m-m- M-mmD-ux"},
+{"chord":"F","pattern":"M-mmD-u- M-m-x-x-"},
+{"chord":"C","pattern":"D---d-u- -uD-d-u-"},
+{"chord":"G","pattern":"D--u--u- D-u-d-u-"},
+{"chord":"Am","pattern":"D---d-u- -uD-d-u-"},
+{"chord":"F","pattern":"D-u-d-u- D-------"}
+]}

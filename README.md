@@ -1,0 +1,41 @@
+# Virtual Guitar
+
+从和弦和节奏生成物理建模电吉他。每次生成两条独立 DI、合并试听、逐弦 MIDI 和可复现的演奏事件。Logic Pro 负责效果和并轨。离线引擎无需启动 Logic。
+
+## 在另一台 Mac 安装
+
+将源码解压到任意可写目录，或用已授权的 GitHub 账号克隆此私有仓库。不要把同一份已编译程序在两种 CPU 之间复制。在项目根目录执行下列命令。
+
+```bash
+bash install.sh
+```
+
+需要 Python 3.9+ 及支持 C++20 的 Xcode Command Line Tools。缺编译器时运行 xcode-select --install。安装时会在本机重新编译，跑三种演奏样例和固定种子复现测试，通过后安装到当前 CODEX_HOME 的 skills/virtual-guitar（默认 ~/.codex/skills/virtual-guitar）。可重复执行。运行时使用标准库，无需联网或挂载原 SSD。新开 Codex 对话即可尝试：
+
+> $virtual-guitar 用 Em9 和 A13 做两小节 100 BPM funk，保留 MIDI 和 DI。
+
+从任意目录也可以直接运行：
+
+```bash
+VG="${CODEX_HOME:-$HOME/.codex}/skills/virtual-guitar"
+python3 "$VG/scripts/play.py" "Take01" C G Am F --bpm 135 --style rock
+python3 "$VG/scripts/play.py" "Take02" Em9 A13 --bpm 100 --style funk
+python3 "$VG/scripts/player.py" "$VG/scripts/lead.json" "Take03"
+```
+
+每次使用新输出目录。play.py 拒绝覆盖。player.py 是底层接口，会重写同名文件。格式详见 [演奏说明](phase1/README.md)。4/4、标准调弦、每小节 16 格。编辑 phase1/preferences.json 管理默认速度、种子、扫弦和切音时长。Logic 音色和声像给 Skill 读取，优先采用用户指令。这里选用上次验证的 Brit and Clean 和 US Metal 作为起点。
+
+## 同步和验收
+
+- Git 克隆运行 bash update.sh，仅在干净的 main 分支快进拉取，再构建、测试和更新 Skill。源码 ZIP 请解压到新目录重新安装。修改配置后在源仓库提交并推送，再在其他电脑更新。没有定时后台同步。
+- 每台 Mac 运行 bash test.sh（先完成安装）。测试会生成三套临时样例，检查 120 组和弦、MIDI 配对与推弦复位、双轨交织、非静音、时长及同机可重复性。记录平台与音频摘要，跨 CPU 的浮点差异可能导致摘要不同。
+- Logic 验收用 C G Am F 的 135 BPM rock。两条单声道文件从第 1 小节同时导入，第 5 小节进入开放和弦，第 10 小节结束。加 US Metal，各自左右声像，确认 16 秒、48 kHz、24 bit，听两轨和单声道合并。Logic 音色需本机音色库。该步骤须在界面操作，脚本不会控制 Logic。
+- 在 iCloud 中保存包含音频的 Logic 工程，旁边建同名 Takes 文件夹存源谱、MIDI 和干声。等同步完成再从另一台打开。不要同时编辑同一工程。仓库不存歌曲素材。
+- phase0 为早期对照测试，选用时额外需要 NumPy，运行 bash phase0/check.sh 会重新生成七组干声、内置音箱和房间处理文件。日常用 phase1 即可。
+
+## 来源和许可
+
+项目按 AGPL-3.0-or-later 提供。已附构建所需的上游头文件和许可证，保留原作者标注。
+
+- [GRM Guitar](https://github.com/innermost47/grm-guitar-vst/tree/63ea7aca608fb39ff428171a35c2d0a17b5d99d1)
+- [cppgrm](https://github.com/innermost47/cppgrm/tree/385ae0d51170c29705c078cb91f15f8aae4e6093)

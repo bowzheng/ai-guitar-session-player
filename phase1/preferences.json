@@ -1,0 +1,15 @@
+{
+  "style": "rock",
+  "bpm": 135,
+  "seed": 135,
+  "spreadMs": 14,
+  "funkGateMs": 68,
+  "logic": {
+    "clean": "Brit and Clean",
+    "funk": "Brit and Clean",
+    "rock": "US Metal",
+    "alternatives": ["American Stack Crunch", "Modern British Metal"],
+    "pan": [-64, 63],
+    "useDoubleTrackingForRock": true
+  }
+}
