@@ -12,7 +12,7 @@ bash phase1/build.sh
 bash test.sh
 mkdir -p "$target/scripts"
 touch "$target/.virtual-guitar-install"
-for file in play.py player.py preferences.json funk.json lead.json rock.json README.md engine; do
+for file in vg_midi.py protocol.json MIDI.md demo.json play.py player.py preferences.json funk.json lead.json rock.json README.md engine; do
  name="$file"
  if [[ "$file" == README.md ]]; then name=FORMAT.md; fi
  cp "phase1/$file" "$target/scripts/.$name.next"

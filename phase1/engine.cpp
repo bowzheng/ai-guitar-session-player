@@ -13,7 +13,20 @@ int main(){
  for(int i=0;i<count;i++){
  models::RollNote n;double bend;bool up;
  if(!(std::cin>>n.string>>n.fret>>n.start>>n.length>>n.velocity>>n.palm>>n.dead>>n.attack>>bend>>up>>n.vibrato))return 2;
- if(bend)n.bend={{0,0},{.35,bend},{.68,bend},{.95,0}};
+ if(n.attack==4 || n.attack==5){
+   n.harmonic=n.attack==4 ? models::RollNote::touched : models::RollNote::pinch;
+   n.harmonic_n=0;
+   n.attack=models::RollNote::picked;
+ }
+ if(bend==-1){
+   int points;
+   if(!(std::cin>>points) || points<0 || points>65536)return 2;
+   for(int j=0;j<points;++j){
+     models::BendPoint pt{};
+     if(!(std::cin>>pt.at>>pt.semitones))return 2;
+     n.bend.push_back(pt);
+   }
+ }else if(bend)n.bend={{0,0},{.35,bend},{.68,bend},{.95,0}};
  n.end=models::RollNote::stop;song.notes.push_back(n);
  song.set_pick(n.start,PickStroke::directed(up));
  }

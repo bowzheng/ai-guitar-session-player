@@ -1,9 +1,9 @@
 """Virtual Guitar • 4/4 performance compiler. String indices run low to high."""
-import re, random, json, subprocess, sys, wave, struct
+import re, random, json, subprocess, sys, wave
 from pathlib import Path
 from array import array
 import math
-OPEN=[40,45,50,55,59,64]
+from vg_midi import OPEN, midi
 # Movable barre shapes on E and A strings, playable above the nut.
 SHAPES={'':('022100','x02220'),'m':('022000','x02210'),'5':('022xxx','x022xx'),
  '7':('020100','x02020'),'m7':('020000','x02010'),'maj7':('0x110x','x02120'),
@@ -63,12 +63,14 @@ def arrange(doc,seed):
     events.append([s,f[s],t+delta,dur-delta,vel,int(c in 'mM'),int(c=='x'),0,0,int(bool(up)),0])
   for g in bar.get('notes',[]):
    s,p,step,length,kind=g[:5];amt=g[5] if len(g)>5 else 0
-   a={'pick':0,'hammer':1,'pull':1,'slide':2,'bend':0,'vibrato':0}[kind]
+   a={'pick':0,'hammer':1,'pull':1,'slide':2,'bend':0,'vibrato':0,'tap':3,'touch':4,'pinch':5}[kind]
    if not(0<=step<16 and 0<length<=16-step and 1<=s<=6 and 0<=p<=19 and 0<=amt<=3):raise ValueError(g)
+   if not all(type(i)==int for i in [s,p]) or (kind in ('bend','vibrato') and (not p or not amt)) or (kind in ('tap','pinch') and not p):
+    raise ValueError(g)
    start=4*j+step/4
-   if a:
+   if a in (1,2):
     prev=[e for e in events if e[0]==6-s and abs(e[2]+e[3]-start)<1e-6]
-    if not prev or (kind=='hammer' and p<=prev[-1][1]) or (kind=='pull' and p>=prev[-1][1]):raise ValueError('invalid legato '+str(g))
+    if not prev or p==prev[-1][1] or (kind=='hammer' and p<=prev[-1][1]) or (kind=='pull' and p>=prev[-1][1]):raise ValueError('invalid legato '+str(g))
    events.append([6-s,p,start,length/4,rng.uniform(.76,.86),0,0,a,amt if kind=='bend' else 0,0,amt if kind=='vibrato' else 0])
  events.sort(key=lambda e:e[2]);last=[0]*6
  for s,p,t,d,*rest in events:
@@ -76,40 +78,14 @@ def arrange(doc,seed):
   last[s]=t+d
  if not events:raise ValueError('empty')
  return shapes,events
-def vlq(v):
- b=[v&127];v>>=7
- while v:b.append(128|(v&127));v>>=7
- return bytes(reversed(b))
-def midi(path,bpm,ev,bars):
- q=960;msgs=[]
- def put(t,priority,*data):msgs.append((t,priority,bytes(data)))
- put(0,-2,255,81,3,*round(6e7/bpm).to_bytes(3,'big'))
- put(0,-1,255,88,4,4,2,24,8)
- for ch in range(6):
-  # Declare pitch bend range as +/- 12 semitones via RPN 0.
-  for i,(cc,value) in enumerate([(101,0),(100,0),(6,12),(38,0),(101,127),(100,127)]):
-   put(0,-10+i,176+ch,cc,value)
- for s,p,t,d,v,m,x,a,b,u,w in ev:
-  on=round(t*q);off=round((t+d)*q);key=OPEN[s]+p
-  for cc,val in [(20,1 if x else a+1 if a else 0),(21,127*m),(22,127*u),(23,round(w*32))]:put(on,2,176+s,cc,val)
-  put(on,3,144+s,key,round(127*v));put(off,0,128+s,key,0)
-  if b:
-   for i in range(32):
-    val=8192+round(8191*b/12*min(1,i/11,(31-i)/10))
-    put(on+int(i*(off-on)/32),4,224+s,val&127,val>>7)
-   put(off,1,224+s,0,64)
- put(4*q*bars,9,255,47,0)
- buf=bytearray();last=0
- for tick,_,msg in sorted(msgs):buf+=vlq(tick-last)+msg;last=tick
- path.write_bytes(b'MThd'+struct.pack('>IHHH',6,0,1,q)+b'MTrk'+struct.pack('>I',len(buf))+buf)
-def main(src,out):
+def main(src,out,keyswitch=False):
  doc=json.loads(Path(src).read_text());out=Path(out);out.mkdir(exist_ok=True,parents=True)
  bpm=doc['bpm'];bars=len(doc['bars']);lines=[]
  for idx,name in enumerate(['Left','Right']):
   seed=doc.get('seed',42)+idx*719
   shapes,events=arrange(doc,seed)
   (out/(name+'.json')).write_text(json.dumps(dict(shapes=shapes,events=events),indent=1))
-  midi(out/(name+'.mid'),bpm,events,bars)
+  midi(out/(name+'.mid'),bpm,events,bars,seed,keyswitch)
   lines.append(f'{name} {bpm} {bars} {seed} {len(events)}')
   lines.extend(' '.join(map(str,e)) for e in events)
  subprocess.run([Path(__file__).resolve().with_name('engine')],cwd=out,input='\n'.join(lines)+'\n',text=True,check=True)
@@ -137,4 +113,11 @@ def main(src,out):
    for i in range(6):inter[i::6]=pair[i//3][i%3::3]
    stereo.writeframesraw(inter)
  print(shapes)
-if __name__=='__main__':main(*sys.argv[1:])
+if __name__=='__main__':
+ import argparse
+ parser=argparse.ArgumentParser()
+ parser.add_argument('src')
+ parser.add_argument('out')
+ parser.add_argument('--keyswitch',action='store_true')
+ args=parser.parse_args()
+ main(args.src,args.out,args.keyswitch)

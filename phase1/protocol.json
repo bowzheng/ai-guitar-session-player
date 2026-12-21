@@ -1,0 +1,12 @@
+{
+  "id": "VG-MIDI/1.0",
+  "format": 0,
+  "ppq": 960,
+  "openNotes": [40,45,50,55,59,64],
+  "maxFret": 19,
+  "bendRange": 12,
+  "cc": {"articulation":20,"palm":21,"stroke":22,"vibrato":23},
+  "articulations": ["pick","dead","legato","slide","tap","touch","pinch"],
+  "keySwitches": {"24":"pick","25":"palm","26":"dead","27":"hammer","28":"pull","29":"slide","30":"touch","31":"tap","32":"pinch"},
+  "reservedCC": [24,25,26]
+}

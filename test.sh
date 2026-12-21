@@ -9,6 +9,8 @@ for pair in rock:Rock funk:Funk lead:Lead; do
  python3 "$base/player.py" "${pair%:*}.json" "${pair#*:}"
 done
 python3 "$base/verify.py"
+python3 "$base/player.py" "$base/demo.json" Demo
+python3 "$base/test_protocol.py"
 python3 "$base/play.py" Replay C G Am F --style rock --seed 135 --bpm 135
 python3 - <<'PY'
 import wave,platform,hashlib,json

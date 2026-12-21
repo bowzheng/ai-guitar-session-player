@@ -39,3 +39,7 @@ python3 "$VG/scripts/player.py" "$VG/scripts/lead.json" "Take03"
 
 - [GRM Guitar](https://github.com/innermost47/grm-guitar-vst/tree/63ea7aca608fb39ff428171a35c2d0a17b5d99d1)
 - [cppgrm](https://github.com/innermost47/cppgrm/tree/385ae0d51170c29705c078cb91f15f8aae4e6093)
+
+## MIDI 协议 v1.0
+
+参阅 [协议、单轨奏法表与回放命令](phase1/MIDI.md) 和 [机器可读映射](phase1/protocol.json)。安装后可用 vg_midi.py 从 MIDI 直接重建一把吉他的 DI。示例 demo.json 支持默认 CC 与 --keyswitch 两种导出。
