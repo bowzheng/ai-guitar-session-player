@@ -13,8 +13,8 @@ def make(root,scripts):
     takes=[]
     # Same rhythm and RNG seed. Compare the two compact takes to isolate feel.
     common=['Em9','A13','Dmaj7','B7','--bpm','100','--style','funk','--seed','310']
-    for name,options in [('A',[]),('B',['--voicing','compact','--position','7']),
-                         ('C',['--feel','funk','--position','7']),
+    for name,options in [('A',['--feel','legacy']),('B',['--feel','legacy','--voicing','compact','--position','7']),
+                         ('C',[]),
                          ('D',['--feel','funk','--position','12'])]:
         path=root/name
         subprocess.run([sys.executable,str(scripts/'play.py'),str(path),*common,*options],check=True)

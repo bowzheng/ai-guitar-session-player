@@ -1,5 +1,7 @@
 """Phase 3 checks. Run in the private temporary directory created by test.sh."""
 import hashlib
+import subprocess
+import sys
 import json
 from pathlib import Path
 from player import arrange,OPEN
@@ -78,4 +80,11 @@ for bad in [dict(feel='jazz'),dict(position=-1),dict(position=12,voicing='legacy
     raise AssertionError(bad)
 exchange(material('hard_b'))
 assert hashlib.sha256(Path('performance.mid').read_bytes()).hexdigest()=='bc48d1d583d5f44ed13362f8d670084208ecb76da71a5dc2f38b493ac09430f1'
+# Reference MIDI from the artist's original Phase 3 A and C listening tests.
+for output,flags,digest in [
+    ('FunkC',[], 'd508e3b86f41297dbd56f81a7f1b13e3318212a36c2db882f7eb924073d88a89'),
+    ('FunkA',['--feel','legacy'], 'c0c86d5e943509426be0cbe472403cea89fea78d669ecac5ed29588d49c38dc3')]:
+    subprocess.run([sys.executable,str(base/'play.py'),output,'Em9','A13','Dmaj7','B7',
+                    '--style','funk','--seed','310','--bpm','100',*flags],check=True)
+    assert hashlib.sha256((Path(output)/'Left.mid').read_bytes()).hexdigest()==digest
 print('Phase 3 timing, stroke, intensity and Phase 2 B regression checks passed')

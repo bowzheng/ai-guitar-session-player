@@ -12,7 +12,7 @@ p.add_argument('--bpm',type=float,default=prefs['bpm'])
 p.add_argument('--seed',type=int,default=prefs['seed'])
 p.add_argument('--style',choices=['rock','verse','chorus','funk'],default=prefs['style'])
 p.add_argument('--pattern',help='one 16-slot bar, applied to each chord')
-p.add_argument('--feel',choices=list(PROFILES))
+p.add_argument('--feel',choices=['legacy',*PROFILES])
 p.add_argument('--humanize',type=float,help='performance strength 0..1')
 p.add_argument('--timing-ms',type=float,help='extra timing variation 0..30 ms')
 p.add_argument('--voicing',choices=MODES)
@@ -25,6 +25,17 @@ doc={'bpm':a.bpm,'seed':a.seed,'bars':[],'spreadMs':prefs['spreadMs']}
 for name in ['feel','humanize','timing_ms','voicing','position']:
  value=getattr(a,name)
  if value is not None:doc['timingMs' if name=='timing_ms' else name]=value
+if a.feel=='legacy':
+ doc.pop('feel')
+ if a.humanize is not None or a.timing_ms is not None:
+  p.error('legacy feel does not accept --humanize or --timing-ms')
+elif a.style=='funk' and a.feel in (None,'funk'):
+ defaults=prefs['funkDefaults']
+ doc.setdefault('feel',defaults['feel'])
+ doc.setdefault('humanize',defaults['humanize'])
+ if doc['humanize']:
+  doc.setdefault('voicing',defaults['voicing'])
+  if doc['voicing']=='compact':doc.setdefault('position',defaults['position'])
 for section in (['verse','chorus'] if a.style=='rock' and not a.pattern else [a.style]):
  for i,chord in enumerate(a.chords):
   pat=a.pattern or patterns[section][i%len(patterns[section])]['pattern']
