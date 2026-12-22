@@ -68,3 +68,7 @@ python3 "$VG/scripts/player.py" "$VG/scripts/blues_b.json" "$TAKES/BluesB"
 ## Phase 4 · 实时演奏与四段验证
 
 [Virtual Guitar AU、可选制音与 MIDI 编辑](phase4/README.md)。以 Chinese Football《夏日限定女朋友》的前奏、16 小节主歌、16 小节副歌和完整间奏独奏检验工作流。共 65 小节。音频、分轨谱和 Logic 工程只保存在媒体盘。
+
+## Phase 5 · 键盘演奏与 Logic 音色库
+
+[安装、普通 MIDI 自动分弦、面板、音色及验证](phase5/README.md)。在 Logic 的乐器插槽选择 AU Instruments → Bow Zheng → Virtual Guitar → Mono。也可用配套的 Logic 用户音色加载整条效果链。

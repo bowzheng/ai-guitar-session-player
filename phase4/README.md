@@ -23,7 +23,7 @@ bash phase4/au/build.sh "$TAKES/AU-build" --install
 auval -v aumu Vg04 BwZg
 ```
 
-默认下载 Apple AudioUnitSDK 1.4.0 固定提交。离线构建可先把备份的 AudioUnitSDK.tar.gz 放进空构建目录。用户目录内的组件使用本机临时签名。首次安装后若未显示，请保存进行中的工程后重开 Logic。支持 44.1 / 48 kHz，单声道或双声道相同的拾音器信号。界面使用宿主通用控制，只提供 Pickup output 增益。切换奏法使用 MIDI。尚未在另一台实体 Mac 上测试。
+默认下载 Apple AudioUnitSDK 1.4.0 固定提交。离线构建可先把备份的 AudioUnitSDK.tar.gz 放进空构建目录。用户目录内的组件使用本机临时签名。首次安装后若未显示，请保存进行中的工程后重开 Logic。支持 44.1 / 48 kHz，单声道或双声道相同的拾音器信号。Phase 4 原版界面使用宿主通用控制，只提供 Pickup output 增益。当前源码构建的是带独立面板和键盘输入的 [Phase 5](../phase5/README.md)。尚未在另一台实体 Mac 上测试。
 
 本机 Apple auval 返回 0。直接载入 AU 测试了 44.1 / 48 kHz × 128 / 256 帧、参数存取、复位与重复播放。每组 38 次 Rock 的输出均与实时处理器一致。对比的是同一采样率和块长度。重复测试不代表真实设备连续回放。
 

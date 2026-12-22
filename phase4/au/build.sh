@@ -29,14 +29,28 @@ dest="$stage/Virtual Guitar.component"
 mkdir -p "$dest/Contents/MacOS"
 clang++ "${flags[@]}" -I../../phase0 -I../../phase0/cppgrm -bundle VirtualGuitar.cpp "$out"/sdkbuild/*.o -framework AudioToolbox -framework CoreAudio -framework CoreFoundation -framework CoreMIDI -framework Accelerate -o "$dest/Contents/MacOS/VirtualGuitar"
 cp Info.plist "$dest/Contents/"
+panel="$dest/Contents/Resources/VGPanel.bundle"
+mkdir -p "$panel/Contents/MacOS"
+cp ../../phase5/Panel.plist "$panel/Contents/Info.plist"
+clang++ "${flags[@]}" -fobjc-arc -bundle ../../phase5/Panel.mm -framework Cocoa -framework AudioToolbox -framework AudioUnit -o "$panel/Contents/MacOS/VGPanel"
+COPYFILE_DISABLE=1 /usr/bin/codesign --force --sign - "$panel"
 COPYFILE_DISABLE=1 /usr/bin/codesign --force --sign - "$dest"
 /usr/bin/ditto -c -k --keepParent --norsrc "$dest" "$out/VirtualGuitar-AU.zip"
 if [[ "${2:-}" == --install ]];then
  target="$HOME/Library/Audio/Plug-Ins/Components/Virtual Guitar.component"
  mkdir -p "$target"
  mkdir -p "$target/Contents/MacOS" "$target/Contents/_CodeSignature"
- cp "$dest/Contents/MacOS/VirtualGuitar" "$target/Contents/MacOS/"
- cp "$dest/Contents/Info.plist" "$target/Contents/"
- cp "$dest/Contents/_CodeSignature/CodeResources" "$target/Contents/_CodeSignature/"
- /usr/bin/codesign --verify --strict "$target"
+ mkdir -p "$target/Contents/Resources"
+ # Never truncate a binary already mapped in a host. Replace signed files
+ # using a new inode to preserve old processes and the kernel signature cache.
+ /usr/bin/codesign --verify --deep --strict "$dest"
+ for path in Resources/VGPanel.bundle/Contents/{MacOS/VGPanel,Info.plist,_CodeSignature/CodeResources} MacOS/VirtualGuitar _CodeSignature/CodeResources Info.plist; do
+   dir=$(dirname "$target/Contents/$path")
+   mkdir -p "$dir"
+   tmp=$(mktemp "$dir/.vg.XXXXXXXX")
+   cp -p "$dest/Contents/$path" "$tmp"
+   mv -f "$tmp" "$target/Contents/$path"
+ done
+ touch "$target"
+ /usr/bin/codesign --verify --deep --strict "$target"
 fi

@@ -14,6 +14,14 @@ struct VGMessage {
 // One instance per mono pickup. Allocate and solve on the control thread.
 // Events are in file/host order with offsets relative to this block.
 class VGProcessor {
+    friend class Keyboard;
+    std::array<models::GuitarWiring,3> pickups{};
+    int pickup=0, palmOverride=0, articulation=0;
+    bool fastRelease=false;
+    void send(int op,int k,int v) noexcept {
+        dispatch({0,uint8_t(op),uint8_t(k),uint8_t(v)});
+    }
+    void advance(float* out,unsigned n) noexcept { render(out,n); }
     struct String {
         int key = -1;
         int art = 0, palm = 0, partial = 0, vibrato = 0;
@@ -55,34 +63,36 @@ class VGProcessor {
     void on(int i,int key,int velocity) noexcept {
         auto& s=strings[i];
         const int fret=key-model->open_midi(i);
-        if(fret<0 || fret>=NUM_FRETS || ((s.art==4 || s.art==6) && !fret)) return;
+        int art=articulation?articulation:s.art;
+        if(!fret && articulation && (art==4 || art==6))art=0;
+        if(fret<0 || fret>=NUM_FRETS || ((art==4 || art==6) && !fret)) return;
         auto& e=*engine;
         auto& v=e.voices_[i];
-        const auto* palm=contact(i,fret,s.palm);
+        const auto* palm=contact(i,fret,palmOverride?palmOverride:s.palm);
         const double effort=velocity/(127.*.8);
         const int from=v.what.fret;
-        const bool linked=(s.art==2 || s.art==3) && s.key>=0 && v.active && from!=fret;
+        const bool linked=(art==2 || art==3) && s.key>=0 && v.active && from!=fret;
         ++e.string_gen_[i];
-        if(linked && s.art==3 && from && fret) {
+        if(linked && art==3 && from && fret) {
             e.finger_to(i,from,fret,velocity/127.,true);
-        } else if(linked || s.art==4) {
+        } else if(linked || art==4) {
             e.start(FrettingHand::contact(*model,i,linked?from:0,fret,effort,!linked,palm));
         } else {
             const double pick=model->s.pluck;
             const int h=s.partial>=2 ? std::min(s.partial,8) : Harmonics::nearest(pick,PINCH_MAX_N);
             const double node=Harmonics::node(h,pick);
-            const double at=s.art==6 ? Harmonics::pinch_pick(node,model->place[i][fret].Leff) : pick;
+            const double at=art==6 ? Harmonics::pinch_pick(node,model->place[i][fret].Leff) : pick;
             auto p=FrettingHand::pluck(*model,i,fret,model->y0[i][fret]/Y_REF*effort,
                                         model->tau[i][fret],at,models::Kind::strike,palm);
             p.up=s.up;
             e.start(p);
-            if(s.art==1) e.schedule(DEAD_TOUCH,i,nullptr);
-            if(s.art==5) v.touch(1./(s.partial>=2?s.partial:2),TOUCH_DAMP,TOUCH_HOLD_S);
-            if(s.art==6) v.touch(node,PINCH_DAMP,PINCH_HOLD_S);
+            if(art==1) e.schedule(DEAD_TOUCH,i,nullptr);
+            if(art==5) v.touch(1./(s.partial>=2?s.partial:2),TOUCH_DAMP,TOUCH_HOLD_S);
+            if(art==6) v.touch(node,PINCH_DAMP,PINCH_HOLD_S);
         }
         v.note=s.key=key;
         v.note_channel=i+1;
-        s.choke=s.nextChoke; s.released=false;
+        s.choke=fastRelease || s.nextChoke; s.released=false;
         s.fresh=true;
         e.wheel_vibrato_[i+1]=s.vibrato/32.;
         e.follow_wheels(v,true);
@@ -147,6 +157,19 @@ public:
         cfg.human_amount=.19; cfg.body_amount=0; cfg.string_set=2;
         model=std::make_unique<Model>();
         model->solve(cfg,rate,nullptr,true);
+        // Preserve the original 100 mm coil. Precompute two more sensors so
+        // a switch also works on sustained notes, without solving mid-block.
+        pickups[0]=model->wiring;
+        for(int k=1;k<3;k++){
+            auto alt=std::make_unique<Model>();
+            alt->s=cfg;alt->s.pickup_mm=k==1?65:255;
+            alt->s.pickup_type=k==1?1:0;
+            alt->solve_pickup();
+            pickups[k]=alt->wiring;
+            pickups[k].on={};pickups[k].on[k]=true;
+            pickups[k].coils[k]=alt->wiring.coils[0];
+            model->pickups[k]=alt->pickups[0];
+        }
         engine=std::make_unique<Engine>();
         engine->prepare(rate);
         engine->set_model(model.get());
@@ -157,9 +180,24 @@ public:
             }
         }
     }
+    void controls(int sensor,int palm,bool choke,int art,float tone) noexcept {
+        articulation=std::clamp(art,0,6);
+        palmOverride=std::clamp(palm,0,127);
+        fastRelease=choke;
+        engine->knobs.tone=std::clamp(tone,0.f,10.f);
+        if(sensor==pickup || sensor<0 || sensor>2)return;
+        engine->switched_=engine->circuit_;
+        engine->switching_=1.;
+        model->wiring=pickups[pickup=sensor];
+        engine->circuit_.set(model->wiring,engine->wired_knobs_,engine->sr_);
+    }
     void reset() noexcept {
         strings.fill(String{});
         engine->all_off();
+        engine->switching_=0;
+        engine->knob_tone_.jump(engine->knobs.tone);
+        engine->wired_knobs_=engine->knobs;
+        engine->circuit_.set(model->wiring,engine->wired_knobs_,engine->sr_);
         engine->circuit_.reset();
         engine->wheel_bend_.fill(0);
         engine->wheel_vibrato_.fill(0);

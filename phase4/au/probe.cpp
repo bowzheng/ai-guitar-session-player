@@ -43,6 +43,17 @@ int main(int argc,char** argv){
  std::string name;unsigned frames,count,repeats;
  while(std::cin>>name>>frames>>count>>repeats){
   assert(name.find('/')==std::string::npos && count && frames && repeats);
+  if(name.size()>2 && name[0]=='P' && name[1]>='0' && name[1]<='3'){
+   int preset=name[1]-'0';AUPreset choice{preset,CFSTR("Virtual Guitar")};
+   OK(CALL(AudioUnitSetProperty,kAudioUnitSetPropertySelect,kAudioUnitProperty_PresentPreset,0,0,&choice,sizeof(choice)));
+   CFPropertyListRef patch=nullptr;size=sizeof(patch);
+   OK(CALL(AudioUnitGetProperty,kAudioUnitGetPropertySelect,kAudioUnitProperty_ClassInfo,0,0,&patch,&size));
+   CFDataRef xml=CFPropertyListCreateData(nullptr,patch,kCFPropertyListXMLFormat_v1_0,0,nullptr);
+   assert(xml);
+   std::ofstream file(name.substr(0,name.find('.'))+".aupreset",std::ios::binary);
+   file.write(reinterpret_cast<const char*>(CFDataGetBytePtr(xml)),CFDataGetLength(xml));assert(file.good());
+   CFRelease(xml);CFRelease(patch);
+  }
   std::vector<Event> events(count);
   for(auto& e:events)std::cin>>e.at>>e.s>>e.k>>e.v;
   std::vector<float> left(frames),right(frames),prior;
