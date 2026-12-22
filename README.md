@@ -47,3 +47,16 @@ python3 "$VG/scripts/player.py" "$VG/scripts/lead.json" "Take03"
 ## Phase 2 · 首批奏法预览
 
 [六小节演奏谱](phase1/expression.json) 使用分级掌根制音、三种推弦轨迹及指定分音。只使用 GRM 原有演奏模型。详见 [谱面字段](phase1/README.md) 与 [MIDI 扩展](phase1/MIDI.md)。在本分支运行 bash install.sh，回到 main 后重新安装即可切换稳定版。update.sh 只更新 main 分支。
+
+## Phase 3 · 试用演奏风格与智能指法
+
+新安装后，按需给 play.py 加上 --feel funk、rock、blues 或 hard。--style 选择节奏模板，--feel 决定演奏。已有谱面和 CLI 省略新参数时保留原行为。[演奏说明](phase1/README.md) 包含自动扫弦、断奏、位置偏好和 Hard Rock B 版回放方法。
+
+```bash
+VG="${CODEX_HOME:-$HOME/.codex}/skills/virtual-guitar"
+python3 "$VG/scripts/play.py" "$TAKES/Funk03" Em9 A13 Dmaj7 B7 --bpm 100 --style funk --feel funk --position 7 --humanize 0.85
+```
+
+运行前将 TAKES 设为你的媒体目录。用相同的 --seed 和 --voicing 对比 --humanize 0 和 1，可以单听演奏变化。
+
+通过 `python3 -B phase1/phase3_demo.py "$TAKES/Phase3-Funk"` 生成同一节奏的四段干声，需要新的输出目录。Compare_DI.wav 每 12 秒切换一版。A 保留原版，B 仅换紧凑指法，C 加入 Funk 演奏，D 将偏好把位移到第 12 品。用 100 BPM 和同一条 Brit and Clean 音轨试听。试听脚本不会启动 Logic。

@@ -3,6 +3,8 @@ import re, random, json, subprocess, sys, wave
 from pathlib import Path
 from array import array
 import math
+from performance import Performance
+import voicing
 from vg_midi import OPEN, midi, engine_row
 # Movable barre shapes on E and A strings, playable above the nut.
 SHAPES={'':('022100','x02220'),'m':('022000','x02210'),'5':('022xxx','x022xx'),
@@ -40,16 +42,23 @@ def finger(bars):
 def arrange(doc,seed):
  bpm=doc['bpm'];bars=doc['bars'];rng=random.Random(seed)
  if not 40<=bpm<=240 or not 1<=len(bars)<=256 or doc.get('meter','4/4')!='4/4' or doc.get('grid','1/16')!='1/16' or doc.get('tuningLowToHigh',OPEN)!=OPEN:raise ValueError('unsupported tempo, length, tuning or meter')
- shapes=finger(bars);events=[];ms=bpm/60000
+ feel=Performance(doc,seed)
+ feel.prepare(bars)
+ shapes=(finger(bars) if feel.voicing=='legacy' else
+         voicing.choose(bars,feel.voicing,feel.position,options))
+ events=[];ms=bpm/60000
  for j,(bar,f) in enumerate(zip(bars,shapes)):
   pat=''.join(bar['pattern'].split())
-  if len(pat)!=16 or set(pat)-set('mMDduUx-'):raise ValueError(f'bar {j+1}: expected 16 slots')
+  if len(pat)!=16 or set(pat)-set('mMDduUx-Aa!'):raise ValueError(f'bar {j+1}: expected 16 slots')
   palm=bar.get('palmDepth',127)
   if type(palm)==int:palm=[palm]*16
   if not isinstance(palm,list) or len(palm)!=16 or any(type(x)!=int or not 0<=x<=127 for x in palm):
    raise ValueError(f'bar {j+1}: palmDepth needs a CC value or 16 CC values')
   for k,c in enumerate(pat):
-   if c=='-':continue
+   if c in '-!':continue
+   if c in 'Aa':
+    # Count empty swings as well as played strokes.
+    c=('DU' if c=='A' else 'du')[k%2]
    until=next((i for i in range(k+1,16) if pat[i]!='-'),16)
    t=4*j+k/4+rng.uniform(0,9)*ms
    up=c in 'Uu' or (c=='x' and k%2)
@@ -61,10 +70,16 @@ def arrange(doc,seed):
    gate=bar.get('gateMs',doc.get('gateMs'))
    dur=min((end-t)*(.77 if c in 'mM' else .93),gate*ms if gate else 99)
    if c=='x':dur=min(dur,.065*bpm/60)
+   if feel.mix and until==16 and j+1<len(bars) and shapes[j+1]!=f:
+    # Release before a real shift, allowing more travel time for larger jumps.
+    travel=abs(voicing.anchor(shapes[j+1])-voicing.anchor(f))
+    reserve=min((end-t)*.28,ms*(12+6*travel))*feel.mix
+    dur=min(dur,end-t-reserve)
    for i,s in enumerate(strings):
     delta=spread*i/max(1,len(strings)-1)
     vel={'D':.94,'U':.87,'d':.78,'u':.69,'m':.73,'M':.92,'x':.54}[c]+rng.uniform(-.048,.048)
-    events.append([s,f[s],t+delta,dur-delta,vel,int(c in 'mM' and palm[k]>0),int(c=='x'),0,0,int(bool(up)),0])
+    vel,length=feel.strum(j,k,c,vel,dur)
+    events.append([s,f[s],t+delta,length-delta,vel,int(c in 'mM' and palm[k]>0),int(c=='x'),0,0,int(bool(up)),0])
     if c in 'mM' and 0<palm[k]<127:events[-1].append({'depth':palm[k]})
   for g in bar.get('notes',[]):
    s,p,step,length,kind=g[:5];amt=g[5] if len(g)>5 else 0
@@ -86,6 +101,8 @@ def arrange(doc,seed):
     if not prev or p==prev[-1][1] or (kind=='hammer' and p<=prev[-1][1]) or (kind=='pull' and p>=prev[-1][1]):raise ValueError('invalid legato '+str(g))
    events.append([6-s,p,start,length/4,rng.uniform(.76,.86),0,0,a,amt if kind=='bend' else 0,0,amt if kind=='vibrato' else 0])
    if extra:events[-1].append(extra)
+   feel.note(events[-1],int(step),kind)
+ feel.warp(events,bars)
  events.sort(key=lambda e:e[2]);last=[0]*6
  for s,p,t,d,*rest in events:
   if d<=0 or t<last[s]-1e-8:raise ValueError('overlap or impossible gate on string '+str(6-s))

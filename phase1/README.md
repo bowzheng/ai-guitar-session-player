@@ -17,3 +17,21 @@ GRM Guitar 63ea7aca608fb39ff428171a35c2d0a17b5d99d1 和 cppgrm 385ae0d51170c2970
 ## Phase 2 首批现有 GRM 奏法
 
 见 expression.json。每小节的 palmDepth 可为 0–127 整数或逐格 16 个整数，只作用于 m/M。0 表示仍弹最低弦但解除制音，省略默认 127。单音示例 [2,10,0,7,"prebendRelease",2] 表示第二弦第十品预推全音再释放，另有 bendUp 和 bendRelease。触弦泛音 [3,0,0,5,"touch",3] 与捏弦泛音 [3,7,5,5,"pinch",5] 的最后一个数是目标分音序号。部分事件在原 11 个字段后附加对象，使用 depth、partial 或 shape 表示扩展。更多细节见 MIDI.md。
+
+## Phase 3 · 演奏力度和换把
+
+原有演奏谱及命令保留原行为。可单独选指法，或用 feel 开启风格。参数可写入 JSON 顶层，命令行会把设置保存进 score.json。
+
+| CLI | JSON | 作用 |
+|---|---|---|
+| --feel | feel | funk 强调二四拍和短死音，rock 突出强拍与闷奏，blues 在弱位略晚入拍，hard 采用 B 版拨弦力度规则 |
+| --humanize | humanize | 0–1，设定 feel 后默认 1。0 恢复原有时序、力度与指法，独立指定的 voicing 仍然生效 |
+| --timing-ms | timingMs | 0–30，额外延后量上限。设为 0 仍保留原有的扫弦时间差和随机种子 |
+| --voicing | voicing | legacy 原指型，compact 紧凑高弦组，full 低弦根音。funk 默认 compact，其余风格默认 full |
+| --position | position | compact 或 full 的偏好把位 0–19。精确指定时使用每小节的 fretsLowToHigh |
+
+16 格节奏增加 A/a，按格子奇偶自动下上扫，空拍仍计数，大写加强。D/d、U/u 保持指定方向。! 截止本小节前一个扫弦或闷奏，不增加拨弦事件，- 留出自然衰减。单音 notes 的停顿由音长决定。人性化会按风格调节扫弦时值，长距离换把前提前释放，并让同一个时间点的音头、音尾一起移动。不会自行增加旋律、伴奏或后期动态处理。
+
+自动指法在标准调弦的相邻弦组选取相差不超过三品的按法，按横按简化估算手指数。每小节保留至多 24 个低代价候选，全段优先减少手位移动、保留同弦同品。compact 可用无根音 13 和弦，带 M/m 的自动指法始终把根音放在最低发声弦。手填指法优先。此模型不模拟手型大小，单音旋律仍使用指定的弦和品位。
+
+复现 Hard Rock B 版时，把 hard_b.json 用 player.py 渲染到新目录，再用 vg_midi.py 回放 Left.mid，取 Replay.wav。B 版的准绳是 MIDI 回放，原始谱渲染与 MIDI 量化后的音频可能略有不同。hard 只复用力度和拨向规则，B 版的低弦回应和双音推弦写在谱中。

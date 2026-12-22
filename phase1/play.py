@@ -2,6 +2,8 @@
 import argparse,json
 from pathlib import Path
 from player import main
+from performance import PROFILES
+from voicing import MODES
 prefs=json.loads(Path(__file__).with_name('preferences.json').read_text())
 p=argparse.ArgumentParser()
 p.add_argument('output',type=Path)
@@ -10,11 +12,19 @@ p.add_argument('--bpm',type=float,default=prefs['bpm'])
 p.add_argument('--seed',type=int,default=prefs['seed'])
 p.add_argument('--style',choices=['rock','verse','chorus','funk'],default=prefs['style'])
 p.add_argument('--pattern',help='one 16-slot bar, applied to each chord')
+p.add_argument('--feel',choices=list(PROFILES))
+p.add_argument('--humanize',type=float,help='performance strength 0..1')
+p.add_argument('--timing-ms',type=float,help='extra timing variation 0..30 ms')
+p.add_argument('--voicing',choices=MODES)
+p.add_argument('--position',type=int,help='preferred fret for compact/full')
 a=p.parse_args()
 if not a.chords:p.error('supply at least one chord')
 template=json.loads(Path(__file__).with_name('rock.json').read_text())['bars']
 patterns={'verse':template[:4],'chorus':template[4:],'funk':json.loads(Path(__file__).with_name('funk.json').read_text())['bars']}
 doc={'bpm':a.bpm,'seed':a.seed,'bars':[],'spreadMs':prefs['spreadMs']}
+for name in ['feel','humanize','timing_ms','voicing','position']:
+ value=getattr(a,name)
+ if value is not None:doc['timingMs' if name=='timing_ms' else name]=value
 for section in (['verse','chorus'] if a.style=='rock' and not a.pattern else [a.style]):
  for i,chord in enumerate(a.chords):
   pat=a.pattern or patterns[section][i%len(patterns[section])]['pattern']

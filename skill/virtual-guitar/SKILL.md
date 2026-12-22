@@ -7,11 +7,17 @@ description: Generate physical-model electric guitar DI, string-channel MIDI and
 
 Use the installed skill folder as VG. In a shell use `VG="${CODEX_HOME:-$HOME/.codex}/skills/virtual-guitar"`. Read `$VG/scripts/preferences.json` for defaults. User choices override the profile. The installed renderer runs without the source checkout. If engine is missing or incompatible, run bash install.sh in the source checkout on this Mac.
 
-Write takes into a fresh folder in the requested project or workspace. Keep outputs out of the code repo. Example commands:
+If a local file named takes-root.txt exists in VG, read the absolute path from it. On that Mac, use a fresh subfolder there for every take, custom score, temporary render, MIDI file and bounce unless the user requests a different location. Set TMPDIR to the same media root. If that drive is disconnected, ask for reconnection. On other Macs use a fresh folder in the requested project or workspace. Keep outputs out of the code repo. Example commands:
 
 ```bash
-python3 "$VG/scripts/play.py" "Takes/Verse01" Em9 A13 --bpm 100 --style funk
-python3 "$VG/scripts/play.py" "Takes/Rock01" C G Am F --bpm 135 --style rock
+TAKES="Takes"
+if test -f "$VG/takes-root.txt"; then
+  TAKES="$(cat "$VG/takes-root.txt")"
+  test -d "$TAKES" || exit 1
+  export TMPDIR="$TAKES"
+fi
+python3 "$VG/scripts/play.py" "$TAKES/Verse01" Em9 A13 --bpm 100 --style funk --feel funk
+python3 "$VG/scripts/play.py" "$TAKES/Rock01" C G Am F --bpm 135 --style rock --feel rock
 ```
 
 Rock repeats the progression twice, muted verse then open chorus. Use verse or chorus alone for one pass. One chord per 4/4 bar. A --pattern string supplies 16 slots per bar. D/d and U/u are down and up, capitals accent. M/m palm-mute the lowest sounding string. x is a left-hand dead stroke. Hyphens leave space for decay. Read scripts/FORMAT.md before authoring a custom JSON arrangement or single-string lead. Render custom scores with python3 "$VG/scripts/player.py" score.json NEW_DIRECTORY, retaining the score with the take. Never overwrite an existing take.
@@ -23,3 +29,5 @@ For requested Logic work, inspect the actual project and unsaved changes. Use a 
 For MIDI exchange read scripts/MIDI.md. Default to CC mode, or add --keyswitch to player.py for switch notes. Keep channels 1–6 together. Validate and replay a single take with python3 "$VG/scripts/vg_midi.py" take.mid --render NEW_DIRECTORY. Use Replay.wav for Logic. This is an offline SMF 0 reader, not a live AU.
 
 For graded palm mute, bendUp, bendRelease, prebendRelease or harmonic partials, use scripts/expression.json and consult FORMAT.md. Mid-depth palm or explicit partials require the VG-MIDI/1.1 offline reader. Keep binary palm and default harmonics for 1.0-only projects.
+
+For new takes, pair --style funk with --feel funk, and --style rock, verse or chorus with --feel rock. Preserve original settings for exact recreations. For a blues solo use feel "blues" on a custom score. For hard rock leads use feel "hard" and the user's preferred hard_b.json as a phrasing reference. Keep the lead single, with rests, low-string answers and unison bends where appropriate. No extra transient shaping. To reproduce B exactly, render hard_b.json and replay Left.mid via vg_midi.py. Read scripts/FORMAT.md for --position, --voicing, --humanize, --timing-ms, A/a and !.
