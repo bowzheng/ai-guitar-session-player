@@ -64,3 +64,7 @@ python3 "$VG/scripts/player.py" "$VG/scripts/blues_b.json" "$TAKES/BluesB"
 通过 `python3 -B phase1/phase3_demo.py "$TAKES/Phase3-Funk"` 生成同一节奏的四段干声，需要新的输出目录。Compare_DI.wav 每 12 秒切换一版。A 保留原版，B 仅换紧凑指法，C 加入 Funk 演奏，D 将偏好把位移到第 12 品。用 100 BPM 和同一条 Brit and Clean 音轨试听。试听脚本不会启动 Logic。
 
 运行 `python3 -B phase1/phase3_pairs.py "$TAKES/Phase3-Pairs"` 可在新目录生成 Rock 和 Blues 的 A/B 干声、MIDI 和谱面。A 使用 Phase 2 原谱，B 仅增加对应的 feel。脚本会核对两版的音数、弦、品位、演奏技法和制音深度。Rock 用 135 BPM、US Metal 双轨，左右分别置于 −64 和 +63。Blues 用 100 BPM、Warm British Combo，仅使用 Left。每版 8 小节加 1 小节尾音。试听时将 Logic 导出后的各段分别用固定增益调至 −22 LUFS。
+
+## Phase 4 · 实时演奏与整曲验证
+
+[实时处理器、整曲交付目标和第 18–25 小节对照](phase4/README.md)。以 Chinese Football《夏日限定女朋友》检验描述生成与按谱生成的差异，鼓与贝斯共用 Logic MIDI。当前实时引擎在模拟宿主中验证，AU 接入和 144 小节完整伴奏仍待完成。

@@ -73,6 +73,8 @@ namespace grmg
 
 	class Engine
 	{
+		// Virtual Guitar modification: explicit per-string gestures from VG-MIDI.
+		friend class VGProcessor;
 	public:
 		enum class MidiStrings
 		{
