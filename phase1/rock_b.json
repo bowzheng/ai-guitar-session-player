@@ -1,0 +1,10 @@
+{"bpm": 135, "seed": 202, "spreadMs": 16, "feel": "rock", "bars": [
+  {"chord": "E5", "fretsLowToHigh": [0, 2, 2, null, null, null], "pattern": "M-mm D-m- M-mM D---", "palmDepth": 124},
+  {"chord": "C5", "fretsLowToHigh": [null, 3, 5, 5, null, null], "pattern": "M-m- M-mm D--u M-m-", "palmDepth": 112},
+  {"chord": "G5", "fretsLowToHigh": [3, 5, 5, null, null, null], "pattern": "D-m- M-m- D-mm M-m-", "palmDepth": 105},
+  {"chord": "D5", "fretsLowToHigh": [null, 5, 7, 7, null, null], "pattern": "M-mm M-mm M-m- D---", "palmDepth": [127, 120, 119, 112, 105, 98, 92, 85, 72, 64, 44, 22, 0, 0, 0, 0]},
+  {"chord": "E5", "fretsLowToHigh": [0, 2, 2, null, null, null], "pattern": "D--- --Du -uD- M-m-", "palmDepth": 96},
+  {"chord": "C5", "fretsLowToHigh": [null, 3, 5, 5, null, null], "pattern": "D--- D--u --Du D---", "palmDepth": 90},
+  {"chord": "G5", "fretsLowToHigh": [3, 5, 5, null, null, null], "pattern": "D--u --D- M-m- D--u", "palmDepth": 72},
+  {"chord": "D5", "fretsLowToHigh": [null, 5, 7, 7, null, null], "pattern": "D--- M-mm D--- ----", "palmDepth": 120}
+]}

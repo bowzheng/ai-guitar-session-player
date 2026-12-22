@@ -5,10 +5,13 @@
   "spreadMs": 14,
   "funkGateMs": 68,
   "funkDefaults": {"feel": "funk", "voicing": "compact", "position": 7, "humanize": 1},
+  "rockDefaults": {"feel": "rock", "humanize": 1},
+  "bluesDefaults": {"feel": "blues", "humanize": 1},
   "logic": {
     "clean": "Brit and Clean",
     "funk": "Brit and Clean",
     "rock": "US Metal",
+    "blues": "Warm British Combo",
     "alternatives": ["American Stack Crunch", "Modern British Metal"],
     "pan": [-64, 63],
     "useDoubleTrackingForRock": true

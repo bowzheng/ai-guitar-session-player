@@ -23,7 +23,7 @@ python3 "$VG/scripts/play.py" "Take02" Em9 A13 --bpm 100 --style funk
 python3 "$VG/scripts/player.py" "$VG/scripts/lead.json" "Take03"
 ```
 
-每次使用新输出目录。play.py 拒绝覆盖。player.py 是底层接口，会重写同名文件。格式详见 [演奏说明](phase1/README.md)。4/4、标准调弦、每小节 16 格。编辑 phase1/preferences.json 管理默认速度、种子、扫弦和切音时长。Logic 音色和声像给 Skill 读取，优先采用用户指令。这里选用上次验证的 Brit and Clean 和 US Metal 作为起点。
+每次使用新输出目录。play.py 拒绝覆盖。player.py 是底层接口，会重写同名文件。格式详见 [演奏说明](phase1/README.md)。4/4、标准调弦、每小节 16 格。编辑 phase1/preferences.json 管理默认速度、种子、扫弦和切音时长。Logic 音色和声像给 Skill 读取，优先采用用户指令。Funk 用 Brit and Clean，Rock 节奏用 US Metal，Blues 主音用 Warm British Combo。
 
 ## 同步和验收
 
@@ -48,13 +48,15 @@ python3 "$VG/scripts/player.py" "$VG/scripts/lead.json" "Take03"
 
 [六小节演奏谱](phase1/expression.json) 使用分级掌根制音、三种推弦轨迹及指定分音。只使用 GRM 原有演奏模型。详见 [谱面字段](phase1/README.md) 与 [MIDI 扩展](phase1/MIDI.md)。在本分支运行 bash install.sh，回到 main 后重新安装即可切换稳定版。update.sh 只更新 main 分支。
 
-## Phase 3 · 试用演奏风格与智能指法
+## Phase 3 · 演奏风格与智能指法
 
-新安装后，按需给 play.py 加上 --feel funk、rock、blues 或 hard。--style 选择节奏模板，--feel 决定演奏。已有 JSON 谱面保持原行为。新建 --style funk 默认采用试听版 C，使用 --feel legacy 可复现 A。[演奏说明](phase1/README.md) 包含自动扫弦、断奏、位置偏好和 Hard Rock B 版回放方法。
+新安装后，按需给 play.py 加上 --feel funk、rock、blues 或 hard。--style 选择节奏模板，--feel 决定演奏。已有 JSON 谱面保持原行为。新建 --style funk 默认采用试听版 C，rock、verse 和 chorus 默认使用 Rock B 的重音和闷音处理。用 --feel legacy 恢复旧版演奏。新写 Blues 主音谱时，技能默认使用 Blues B 的力度和时序。[演奏说明](phase1/README.md) 包含自动扫弦、断奏、位置偏好和 Hard Rock B 版回放方法。
 
 ```bash
 VG="${CODEX_HOME:-$HOME/.codex}/skills/virtual-guitar"
 python3 "$VG/scripts/play.py" "$TAKES/Funk03" Em9 A13 Dmaj7 B7 --bpm 100 --style funk --seed 310
+python3 "$VG/scripts/player.py" "$VG/scripts/rock_b.json" "$TAKES/RockB"
+python3 "$VG/scripts/player.py" "$VG/scripts/blues_b.json" "$TAKES/BluesB"
 ```
 
 运行前将 TAKES 设为你的媒体目录。用相同的 --seed 和 --voicing 对比 --humanize 0 和 1，可以单听演奏变化。

@@ -20,7 +20,7 @@ GRM Guitar 63ea7aca608fb39ff428171a35c2d0a17b5d99d1 和 cppgrm 385ae0d51170c2970
 
 ## Phase 3 · 演奏力度和换把
 
-已有 JSON 谱面保持原行为。play.py 的 --style funk 默认采用 C 版（feel funk、compact、偏好第 7 品、humanize 1）。--feel legacy 可复现 A 版，写入 JSON 时省略 feel。可单独选指法，或用 feel 开启风格。参数可写入 JSON 顶层，命令行会把设置保存进 score.json。
+已有 JSON 谱面保持原行为。play.py 的 --style funk 默认采用 C 版（feel funk、compact、偏好第 7 品、humanize 1）。--style rock、verse、chorus 默认采用 Rock B 的演奏设置。--feel legacy 恢复旧版演奏，写入 JSON 时省略 feel。新写 Blues 主音谱使用 preferences.json 的 bluesDefaults。rock_b.json 和 blues_b.json 保留两次 B 版试听的完整演奏谱，使用 player.py 直接渲染。可单独选指法，或用 feel 开启风格。参数可写入 JSON 顶层，命令行会把设置保存进 score.json。
 
 | CLI | JSON | 作用 |
 |---|---|---|

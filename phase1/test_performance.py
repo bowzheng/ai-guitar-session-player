@@ -87,4 +87,13 @@ for output,flags,digest in [
     subprocess.run([sys.executable,str(base/'play.py'),output,'Em9','A13','Dmaj7','B7',
                     '--style','funk','--seed','310','--bpm','100',*flags],check=True)
     assert hashlib.sha256((Path(output)/'Left.mid').read_bytes()).hexdigest()==digest
+# Phase 3 B references contain the auditioned notes as well as the feel.
+prefs=material('preferences')
+for style,digest in [
+    ('rock','0c4889768555b96b2915b337989085226fee31143032a1723ba9ac233f4f079b'),
+    ('blues','44f0aad586ec32a1f00ed3023c940f27825347ae5134a3b71a9e4077aae9a5b0')]:
+    ref=material(style+'_b')
+    assert ref['feel']==prefs[style+'Defaults']['feel']==style
+    exchange(dict(ref,**prefs[style+'Defaults']))
+    assert hashlib.sha256(Path('performance.mid').read_bytes()).hexdigest()==digest
 print('Phase 3 timing, stroke, intensity and Phase 2 B regression checks passed')

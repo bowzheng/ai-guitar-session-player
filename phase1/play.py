@@ -29,13 +29,16 @@ if a.feel=='legacy':
  doc.pop('feel')
  if a.humanize is not None or a.timing_ms is not None:
   p.error('legacy feel does not accept --humanize or --timing-ms')
-elif a.style=='funk' and a.feel in (None,'funk'):
- defaults=prefs['funkDefaults']
- doc.setdefault('feel',defaults['feel'])
- doc.setdefault('humanize',defaults['humanize'])
- if doc['humanize']:
-  doc.setdefault('voicing',defaults['voicing'])
-  if doc['voicing']=='compact':doc.setdefault('position',defaults['position'])
+else:
+ # Verse and chorus are sections of the rock rhythm template.
+ style='funk' if a.style=='funk' else 'rock'
+ defaults=prefs[style+'Defaults']
+ if a.feel in (None,defaults['feel']):
+  doc.setdefault('feel',defaults['feel'])
+  doc.setdefault('humanize',defaults['humanize'])
+  if doc['humanize'] and 'voicing' in defaults:
+   doc.setdefault('voicing',defaults['voicing'])
+   if doc['voicing']=='compact':doc.setdefault('position',defaults['position'])
 for section in (['verse','chorus'] if a.style=='rock' and not a.pattern else [a.style]):
  for i,chord in enumerate(a.chords):
   pat=a.pattern or patterns[section][i%len(patterns[section])]['pattern']

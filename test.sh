@@ -27,7 +27,8 @@ for case in ('Rock','Funk','Lead','Replay'):
  assert l!=r and any(l) and any(r)
  for i in range(6):assert s[i::6]==(l,r)[i//3][i%3::3]
  print(case,hashlib.sha256(s).hexdigest()[:16])
-assert json.loads(Path('Replay/score.json').read_text())['bpm']==135
+score=json.loads(Path('Replay/score.json').read_text())
+assert score['bpm']==135 and score['feel']=='rock' and score['humanize']==1
 PY
 python3 "$base/player.py" Replay/score.json Same > /dev/null
 cmp Replay/Stereo_DI.wav Same/Stereo_DI.wav
