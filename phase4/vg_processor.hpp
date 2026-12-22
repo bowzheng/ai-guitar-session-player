@@ -17,7 +17,7 @@ class VGProcessor {
     struct String {
         int key = -1;
         int art = 0, palm = 0, partial = 0, vibrato = 0;
-        bool up = false, released = false, fresh = false;
+        bool nextChoke = false, choke = false, up = false, released = false, fresh = false;
     };
     std::array<String,6> strings{};
     std::unique_ptr<Model> model;
@@ -42,7 +42,10 @@ class VGProcessor {
         auto& v=engine->voices_[i];
         ++engine->string_gen_[i]; // cancel in-flight fret steps
         if (s.key>=0 && v.active) {
-            v.damp();
+            // High release velocity means the fretting hand clamps the string.
+            // Ramp modal losses over 4 ms instead of chopping the pickup signal.
+            if(s.choke) v.damp(210.,nullptr,.004);
+            else v.damp();
             v.note=-1;
         }
         s.key=-1;
@@ -79,7 +82,7 @@ class VGProcessor {
         }
         v.note=s.key=key;
         v.note_channel=i+1;
-        s.released=false;
+        s.choke=s.nextChoke; s.released=false;
         s.fresh=true;
         e.wheel_vibrato_[i+1]=s.vibrato/32.;
         e.follow_wheels(v,true);
@@ -92,7 +95,7 @@ class VGProcessor {
         if(op==8 || (op==9 && !m.value)) {
             // Keep a released string until the end of this sample, so that
             // Off, controls and On at one timestamp can form a legato chain.
-            if(s.key==m.key) s.released=true;
+            if(s.key==m.key) { s.released=true; s.choke|=op==8 && m.value>=100; }
         } else if(op==9) {
             if(m.key>=24 && m.key<=32) {
                 constexpr int types[]={0,0,1,2,2,3,5,4,6};
@@ -106,6 +109,7 @@ class VGProcessor {
                 case 22: s.up=m.value>=64; break;
                 case 23: s.vibrato=std::min<int>(m.value,96); break;
                 case 27: s.partial=m.value<=12 ? m.value : 0; break;
+                case 72: s.nextChoke=m.value==0; break;
                 case 120: case 123:
                     off(i);
                     if(m.key==120) engine->voices_[i].active=engine->fading_[i].active=false;

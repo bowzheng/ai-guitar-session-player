@@ -16,3 +16,4 @@ __pycache__/
 /phase0/Audio/
 /takes/
 *.local.json
+/phase4/host

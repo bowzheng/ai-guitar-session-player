@@ -67,3 +67,6 @@ cmp FromMidi/Replay.wav FromKeys/Replay.wav
 - 三种推弦沿用独立 Pitch Bend。bendUp 在音长的 25% 到达目标并保持，bendRelease 在 25% 到达、60% 开始回落、85% 回中，prebendRelease 从目标起音、40% 开始回落、75% 回中。轨迹沿用 GRM articulation_tool.hpp 的预设。第一个轮值放在 Note On 同 tick 之后，离线引擎会在预推起音时应用。关音后立即回中。
 
 运行 python3 player.py expression.json NewTake 和 python3 vg_midi.py NewTake/Left.mid --render ReplayTake。若需要 Key Switch，加 --keyswitch 到第一条命令。旧版 bend 的曲线和默认音色不变。
+
+### Phase 4 可选释放控制
+按弦发送 CC72，0 让随后触发的音在 Note Off 时快速收音，64 恢复自然释放。每个音在 Note On 锁存该状态。Note Off 力度 100 以上也会快速收音。编码器在使用此功能的段落中为每个音明确发送 CC72，并用释放力度 120 冗余标记收音。手动取消时请同时移除这两项，或使用 phase4/edit_midi.py --choke off。没有标记时默认自然释放。与 CC21 的掌根压力、CC20 的死音独立。

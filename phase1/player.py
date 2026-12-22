@@ -48,6 +48,7 @@ def arrange(doc,seed):
          voicing.choose(bars,feel.voicing,feel.position,options))
  events=[];ms=bpm/60000
  for j,(bar,f) in enumerate(zip(bars,shapes)):
+  first_event=len(events)
   pat=''.join(bar['pattern'].split())
   if len(pat)!=16 or set(pat)-set('mMDduUx-Aa!'):raise ValueError(f'bar {j+1}: expected 16 slots')
   palm=bar.get('palmDepth',127)
@@ -81,7 +82,12 @@ def arrange(doc,seed):
     vel,length=feel.strum(j,k,c,vel,dur)
     events.append([s,f[s],t+delta,length-delta,vel,int(c in 'mM' and palm[k]>0),int(c=='x'),0,0,int(bool(up)),0])
     if c in 'mM' and 0<palm[k]<127:events[-1].append({'depth':palm[k]})
-  for g in bar.get('notes',[]):
+  notes=bar.get('notes',[])
+  velocities=bar.get('velocities')
+  if velocities is not None and (not isinstance(velocities,list) or len(velocities)!=len(notes)
+     or any(type(v)!=int or not 1<=v<=127 for v in velocities)):
+   raise ValueError(f'bar {j+1}: expected one MIDI velocity (1–127) per explicit note')
+  for index,g in enumerate(notes):
    s,p,step,length,kind=g[:5];amt=g[5] if len(g)>5 else 0
    extra={}
    if kind in ('bendUp','bendRelease','prebendRelease'):
@@ -91,17 +97,26 @@ def arrange(doc,seed):
     if type(amt)!=int or not 2<=amt<=(12 if kind=='touch' else 8):raise ValueError(g)
     extra['partial']=amt
     amt=0
-   a={'pick':0,'hammer':1,'pull':1,'slide':2,'bend':0,'vibrato':0,'tap':3,'touch':4,'pinch':5}[kind]
-   if not(0<=step<16 and 0<length<=16-step and 1<=s<=6 and 0<=p<=19 and 0<=amt<=3):raise ValueError(g)
+   a={'palm':0,'dead':0,'pick':0,'hammer':1,'pull':1,'slide':2,'bend':0,'vibrato':0,'tap':3,'touch':4,'pinch':5}[kind]
+   if not(0<=step<16 and 0<length<=16*(len(bars)-j)-step and 1<=s<=6 and 0<=p<=19 and 0<=amt<=3):raise ValueError(g)
    if not all(type(i)==int for i in [s,p]) or (kind in ('bend','vibrato') and (not p or not amt)) or (kind in ('tap','pinch') and not p):
     raise ValueError(g)
    start=4*j+step/4
    if a in (1,2):
     prev=[e for e in events if e[0]==6-s and abs(e[2]+e[3]-start)<1e-6]
     if not prev or p==prev[-1][1] or (kind=='hammer' and p<=prev[-1][1]) or (kind=='pull' and p>=prev[-1][1]):raise ValueError('invalid legato '+str(g))
-   events.append([6-s,p,start,length/4,rng.uniform(.76,.86),0,0,a,amt if kind=='bend' else 0,0,amt if kind=='vibrato' else 0])
+   events.append([6-s,p,start,length/4,rng.uniform(.76,.86),int(kind=='palm'),int(kind=='dead'),a,amt if kind=='bend' else 0,0,amt if kind=='vibrato' else 0])
    if extra:events[-1].append(extra)
    feel.note(events[-1],int(step),kind)
+   if velocities is not None:events[-1][4]=velocities[index]/127
+  # Only explicitly marked strokes get a fast fretting-hand release.
+  steps=bar.get('chokeSteps',[])
+  if not isinstance(steps,list) or any(type(k)!=int or not 0<=k<16 for k in steps):
+   raise ValueError(f'bar {j+1}: chokeSteps must contain sixteenth indices 0–15')
+  for event in events[first_event:]:
+   if int((event[2]-4*j)*4+1e-7) in steps:
+    if len(event)==11:event.append({})
+    event[11]['choke']=True
  feel.warp(events,bars)
  events.sort(key=lambda e:e[2]);last=[0]*6
  for s,p,t,d,*rest in events:

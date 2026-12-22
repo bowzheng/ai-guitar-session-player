@@ -62,6 +62,7 @@ def midi(path,bpm,ev,bars,seed=42,keyswitch=False):
   # Declare pitch bend range as +/- 12 semitones via RPN 0.
   for i,(cc,value) in enumerate([(101,0),(100,0),(6,12),(38,0),(101,127),(100,127)]):
    put(0,-10+i,176+ch,cc,value)
+ selective=any(len(e)>11 and e[11].get('choke') for e in ev)
  last_pitch={}
  for e in ev:
   s,p,t,d,v,m,x,a,b,u,w=e[:11]
@@ -83,9 +84,10 @@ def midi(path,bpm,ev,bars,seed=42,keyswitch=False):
    put(on,2,176+s,21,depth)
   if keyswitch and depth not in (0,127):put(on,2,176+s,21,depth)
   if version==EXT:put(on,2,176+s,27,extra.get('partial',0))
+  if selective:put(on,2,176+s,72,0 if extra.get('choke') else 64)
   put(on,2,176+s,22,127*u)
   put(on,2,176+s,23,round(w*32))
-  put(on,3,144+s,key,round(127*v));put(off,0,128+s,key,0)
+  put(on,3,144+s,key,round(127*v));put(off,0,128+s,key,120 if extra.get('choke') else 0)
   if 'shape' in extra:
    for tick,val in wheel_curve(envelope(extra,b),off-on):
     put(on+tick,4,224+s,val&127,val>>7)
@@ -154,6 +156,7 @@ def decode(raw):
     active={}
     prev={}
     ctrl=[dict.fromkeys(range(20,24),0) for _ in OPEN]
+    release=[64]*6
     rpn=[[] for _ in OPEN]
     notes=[]
     version='legacy'
@@ -181,7 +184,9 @@ def decode(raw):
         require(ch<6,where+': expected channels 1–6')
         c=ctrl[ch]
         if op==11:
-            if k in (101,100,6,38):
+            if k==72:
+                release[ch]=v
+            elif k in (101,100,6,38):
                 require(t==0,where+': unexpected RPN change')
                 rpn[ch].append((k,v))
             else:
@@ -232,11 +237,13 @@ def decode(raw):
             if version==EXT:
                 n['partial']=c.get(27,0)
                 require(not n['partial'] or kind=='touch' or (kind=='pinch' and n['partial']<=8),where+': incompatible partial')
+            if release[ch]==0:n['choke']=True
             active[ch]=n
             notes.append(n)
         else:
             n=active.pop(ch,None)
             require(n and n['fret']==fret and t>n['start'],where+': invalid note off')
+            if op==8 and v>=100:n['choke']=True
             n['end']=t
             prev[ch]=n
     require(notes and not active and not switches and all(centered),'empty, hanging notes or missing pitch reset')
