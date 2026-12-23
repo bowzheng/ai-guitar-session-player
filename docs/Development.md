@@ -30,12 +30,13 @@ The player binaries live in `$VG_BUILD_DIR/bin`. For offline AU builds, set `VG_
 
 ```bash
 bash install.sh --package
-bash tests/install.sh "$VG_BUILD_DIR"/Virtual-Guitar-*-$(uname -m).zip
+version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' src/au/Info.plist)
+bash tests/install.sh "$VG_BUILD_DIR/Virtual-Guitar-$version-$(uname -m).zip"
 ```
 
 Packaging builds both parts without installing them. Share the matching architecture ZIP with the source revision. The outer archive contains the installer, skill, licenses, instructions and a signed component archive. The latter keeps bundle metadata intact when transported on exFAT. Installation stages new files beside each destination and verifies the component before replacing the existing copy. A failure during replacement restores the previous installation.
 
-The package test uses a temporary home and Codex directory. It checks independent installs, an unmanaged skill conflict, repeat installation, preferences, the local media path and MIDI playback. See [the installation guide](Install.md) for the user workflow.
+The package test runs in a temporary home and Codex directory. It substitutes process and registrar responses to test Logic launching mid-install, late registration, stale versions, failed validation and rollback without replacing your real AU. It also checks independent installs, an unmanaged skill conflict, repeat installation, preferences, the local media path and MIDI playback. Run `bash install.sh --check` separately in a macOS login session to test the actual installed AU with Apple’s validator. See [the installation guide](Install.md) for the user workflow.
 
 ## Regression checks
 

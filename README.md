@@ -2,9 +2,9 @@
 
 **AI-assisted guitar performance for Logic Pro**
 
-Bowen Zheng · Audio Unit 0.5.3 for macOS
+Bowen Zheng · Audio Unit 0.5.4 for macOS
 
-**[Download for Apple silicon](https://github.com/bowzheng/ai-guitar-session-player/releases/download/v0.5.3/Virtual-Guitar-0.5.3-arm64.zip)** · [Release notes](https://github.com/bowzheng/ai-guitar-session-player/releases/tag/v0.5.3) · [Install or update](#install-or-update)
+**[Download for Apple silicon](https://github.com/bowzheng/ai-guitar-session-player/releases/download/v0.5.4/Virtual-Guitar-0.5.4-arm64.zip)** · [Release notes](https://github.com/bowzheng/ai-guitar-session-player/releases/tag/v0.5.4) · [Install or update](#install-or-update)
 
 On macOS 14 or later, quit Logic Pro, unzip the installer and double-click **Install.command**. Use the same steps to upgrade. The package is locally signed and has no Apple notarization. Intel users can build from source.
 
@@ -42,13 +42,15 @@ https://github.com/user-attachments/assets/a5630933-ea7f-4ae6-995f-b71d1f596f92
 
 ## Install or update
 
-Save your projects and quit Logic Pro first. The plug-in requires macOS 14 or later.
+Save your projects and quit Logic Pro with **Command-Q** first. The plug-in requires macOS 14 or later. Leave Logic closed until the installer finishes.
 
 | What you have | Install | Upgrade |
 | --- | --- | --- |
 | Mac installer ZIP | Unzip and double-click **Install.command** | Repeat with the new package |
 | Git checkout on main | `bash install.sh` | `bash update.sh` |
 | Source ZIP | Run `bash install.sh` in the extracted folder | Repeat in the new source folder |
+
+The installer checks for a running Logic process and validates the registered AU version after installation. It restores the previous component if validation fails. Double-click **Check.command** in the extracted installer or run `bash install.sh --check` from source to check your installation without replacing files. See [troubleshooting](docs/Install.md#if-a-guitar-is-silent-or-unavailable) if Logic still reports a missing instrument.
 
 The installer sets up the Audio Unit and the Codex skill together. Add `--plugin` or `--tools` to install just one. Source builds need Apple Command Line Tools. Generating takes with Codex requires Python 3.9 or later. See [installation and upgrades](docs/Install.md) for prerequisites and settings.
 

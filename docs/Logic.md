@@ -1,4 +1,4 @@
-# Playing Virtual Guitar 0.5.3 in Logic Pro
+# Playing Virtual Guitar 0.5.4 in Logic Pro
 
 ## Setup
 
