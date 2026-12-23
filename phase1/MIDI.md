@@ -1,72 +1,90 @@
-# Virtual Guitar MIDI Protocol v1.0
+# VG-MIDI reference
 
-一条轨道代表一把吉他。一个 Region 内可混用奏法，六根弦独立发音。左右双轨是两次演奏，各自一个文件。本文固定的是本项目的文件交换协议。它不是通用音色标准，也不需要 MPE。接收端包括离线 GRM 适配器和 Virtual Guitar AU。AU 0.5.1 增加普通键盘自动分弦。精确逐弦回放请保留所有控制器事件，选 VG-MIDI 和 MIDI Out Channel All。
+One guitar uses one MIDI region with a channel per string. A double-tracked part uses two performances and two files. The Virtual Guitar AU and the offline GRM adapter interpret these events. In Logic select **VG-MIDI** and set **MIDI Out Channel** to **All**. Keep the controllers and note channels together. No MPE setup or Scripter instance is required.
 
-## 快速试听
+## Try the encoder and decoder
 
-在 phase1 目录（或已安装 Skill 的 scripts 目录）运行。每次选用新的输出目录。
+Run these commands from `phase1` or the installed skill's `scripts` directory after setting `TAKES` to your media folder. Choose fresh directories.
 
 ```bash
-python3 player.py demo.json TakeCC
-python3 player.py demo.json TakeKS --keyswitch
-python3 vg_midi.py TakeCC/Left.mid --render FromMidi
-python3 vg_midi.py TakeKS/Left.mid --render FromKeys
-cmp FromMidi/Replay.wav FromKeys/Replay.wav
+python3 player.py demo.json "$TAKES/TakeCC"
+python3 player.py demo.json "$TAKES/TakeKS" --keyswitch
+python3 vg_midi.py "$TAKES/TakeCC/Left.mid" --render "$TAKES/FromMidi"
+python3 vg_midi.py "$TAKES/TakeKS/Left.mid" --render "$TAKES/FromKeys"
+cmp "$TAKES/FromMidi/Replay.wav" "$TAKES/FromKeys/Replay.wav"
 ```
 
-只检查文件时省略 --render。回放输出为单声道 48 kHz、24 位 Replay.wav，另存 decoded.json 和 Replay.grm。四小节样例 100 BPM，第一小节闷奏、扫弦和死音，第二小节击勾滑与点弦，第三小节双音中只推 B 弦再揉弦，第四小节触弦泛音、捏弦泛音和普通音。9.6 秒演奏后有 2.4 秒释放。原始 JSON 有浮点时间和力度，MIDI 会量化，两个路径的波形不要求逐字节相同。
+Omit `--render` to validate a file alone. Rendering writes `decoded.json`, `Replay.grm` and mono 48 kHz, 24-bit `Replay.wav`. The four-bar demo at 100 BPM covers strums and mutes, linked notes and tapping, a B-string bend within a double stop, vibrato and harmonics. It lasts 9.6 seconds plus 2.4 seconds of decay. MIDI quantizes timing and velocity, so a replay can differ slightly from the source score render.
 
-## 文件与通道
+## String channels
 
-发送端写 SMF 0 单轨，960 PPQ，4/4，40–240 BPM，1–256 个整小节。tick 0 写 FF 01 文本 VG-MIDI/1.0 seed=N（整数 0–2147483647）、各弦 RPN、唯一 FF 51 速度和 FF 58 拍号。FF 2F 位于最后小节末，不含渲染尾音。读取端兼容正整数 PPQ、running status、零力度 Note On 关音。无版本标记按旧文件处理，缺省 seed 42。旧文件没有保留随机种子，右轨或自定义种子无法精确恢复。未知 VG-MIDI 版本拒绝读取。
+| Channel | Guitar string | Open key | MIDI range |
+| ---: | --- | ---: | --- |
+| 1 | 6 · low E | 40 | 40–59 |
+| 2 | 5 · A | 45 | 45–64 |
+| 3 | 4 · D | 50 | 50–69 |
+| 4 | 3 · G | 55 | 55–74 |
+| 5 | 2 · B | 59 | 59–78 |
+| 6 | 1 · high E | 64 | 64–83 |
 
-| MIDI 通道 | 物理弦 | 空弦编号 | 有效音符 |
-|---|---|---:|---|
-| 1 | 6 低 E | 40 | 40–59 |
-| 2 | 5 A | 45 | 45–64 |
-| 3 | 4 D | 50 | 50–69 |
-| 4 | 3 G | 55 | 55–74 |
-| 5 | 2 B | 59 | 59–78 |
-| 6 | 1 高 E | 64 | 64–83 |
+Subtract the open key from the note number to find the fret, from 0 to 19. Each channel supports one sounding note at a time. Keyswitches have separate lifetimes. Channels 7–16 are reserved. Note-on velocity ranges from 1 to 127. Use the fretted base pitch for harmonics and a valid string pitch for dead strokes.
 
-标准调弦，品位为键号减空弦，0–19。每个通道只允许一个音乐音符，开关音独立计数。通道 7–16 保留。Note On 力度 1–127。泛音键号表示基础弦长的按弦音，听到的泛音可高于该键。死音以合法弦音为载体。
+## Articulation at note-on
 
-## 两种奏法输入
+The default encoder sends CC20–23 before each note. Keyswitch mode replaces CC20 and the basic CC21 values with silent, latched notes on the same channel. Releasing a switch leaves its selection active. Use MIDI numbers to avoid octave naming differences between hosts.
 
-默认 CC 模式每次发音前完整重写 CC20–23。Key Switch 模式用同通道低音键替代 CC20 和 CC21，继续发送 CC22、CC23 和 Pitch Bend。开关键不发声，按下锁存，松开不取消。以 MIDI 整数编号为准，避免不同宿主的八度名称差异。
+| Gesture | CC20 | CC21 | Switch |
+| --- | ---: | ---: | ---: |
+| Pick | 0 | 0 | 24 |
+| Palm mute | 0 | 127 | 25 |
+| Dead stroke | 1 | 0 | 26 |
+| Hammer-on | 2 | 0 | 27 |
+| Pull-off | 2 | 0 | 28 |
+| Slide | 3 | 0 | 29 |
+| Touch harmonic | 5 | 0 | 30 |
+| Tap | 4 | 0 | 31 |
+| Pinch harmonic | 6 | 0 | 32 |
 
-| 动作 | CC20 | CC21 | 开关键号 |
-|---|---:|---:|---:|
-| 正常拨弦 | 0 | 0 | 24 |
-| 掌根制音 | 0 | 127 | 25 |
-| 左手死音 | 1 | 0 | 26 |
-| 击弦 | 2 | 0 | 27 |
-| 勾弦 | 2 | 0 | 28 |
-| 滑音 | 3 | 0 | 29 |
-| 触弦泛音 | 5 | 0 | 30 |
-| 点弦 | 4 | 0 | 31 |
-| 捏弦泛音 | 6 | 0 | 32 |
+A linked note starts at the preceding note's end tick on the same string and changes fret. A dead stroke cannot start the link. CC20 value 2 uses pitch direction to distinguish hammer-ons and pull-offs. Keyswitches also validate the direction. Taps and pinch harmonics need a fretted note. The internal attack codes for `tap`, `touch` and `pinch` are 3, 4 and 5 respectively.
 
-击、勾、滑的目标音必须紧接同弦前音结束的 tick，品位不同，前音不能是死音。CC20=2 按音高上行或下行区分击勾，开关键还检查方向。点弦与捏弦泛音需按品。触弦泛音默认第 2 分音，捏弦泛音由 GRM 根据拨弦位置决定。谱中 notes 的动作名新增 tap、touch、pinch。内部事件的 attack 3/4/5 分别对应这三项。
+| Control | Meaning |
+| --- | --- |
+| CC21 | Palm depth, 0 open and 127 fully muted. Intermediate values require 1.1. |
+| CC22 | 0 downstroke, 127 upstroke |
+| CC23 | Vibrato depth from 0 to 96, divided by 32 to get semitones. Use fretted notes. |
+| CC24–26 | Reserved for pick position, pickup and fretting pressure |
+| CC27 | Harmonic partial in 1.1. Zero restores the default. |
+| CC72 | AU release control. Zero requests a fast stop and 64 restores natural release. |
 
-- CC21 在本版只接受 0 和 127。中间值留给未来连续掌压。CC22 为 0 下拨或 127 上拨。CC23 为 0–96，除以 32 得揉弦幅度（半音），空弦不支持揉弦。
-- CC24–26 保留给拨弦位置、拾音器和左手压力，尚不接受。初始 CC20–23 全零，所有设置均按通道保存，Note On 采样，长音途中更改用于下一音。同一 tick 以文件内顺序为准，开关键同时设置 CC20 和 CC21，后写者覆盖相应字段。不要把两个示例叠放到同一把吉他。
-- RPN 0 在每根弦上依次发送控制器与值 (101,0) (100,0) (6,12) (38,0) (101,127) (100,127)。旧文件可省略整组。弯音中心 8192，低七位在前，正向半音数为 (值−8192)×12/8191。协议轮范围 ±12，本版 GRM 回放只接受按品向上 0–3 半音及回落，实际音高受模型物理极限约束。轨迹在点间线性插值，最后一点保持到关音。输出器对默认推弦发送 32 个点。回放支持自定义多点曲线。
-- 同 tick 的推荐顺序为旧音及开关 Note Off、旧弯音回中、开关或 CC、音乐 Note On、该音弯音点。结束时必须完成关音和弯音回中。缺失复位、重叠、越界、截断、无法识别的通道消息等应报错。文件解码从空状态开始。未来 AU 在停止、跳转、循环时需重建状态并清除旧音，不能复用上一轮的弯音。
+Controls are per string. CC20–23 start at zero. The engine samples their state at note-on. Later values affect the next attack. At a shared tick, file order determines which value wins.
 
-## Logic 工作流与兼容边界
+### Selective stops
 
-导入同一 MIDI Region，保留原通道，禁用统一通道重映射、移调和破坏扫弦偏移的强制量化。不要拆分成六个乐器。普通音源可能把开关当成低音播放。当前优先把 Replay.wav 放在 Logic 音频轨中使用 Amp Designer。Logic 导出若改变轨道格式、控制器、同 tick 顺序或丢失元数据，需重新检查。SMF 1、多速度、任意 DAW 往返与实时 AU 不在本版验收范围内。
+CC72 is independent of palm damping and dead strokes. A note-off velocity of 100 or higher also requests a fast stop. When selective release is enabled, the encoder sets CC72 at each attack and uses release velocity 120 for a stop. To remove it, restore CC72 to 64 and reset the release velocity to zero, or use `edit_midi.py --choke off` with the target note. Unmarked notes release naturally.
 
-## Phase 2 试验扩展 VG-MIDI/1.1
+### Bends
 
-本节只扩展特定文件。未使用中间掌压和指定分音的乐句仍写 VG-MIDI/1.0。1.1 读取器也接受 1.0 和未标记的旧文件。旧读取器会拒绝 1.1。保留开头版本文本，避免 DAW 再导出时丢失含义。
+Send RPN 0 on each string in this controller/value order, `(101,0) (100,0) (6,12) (38,0) (101,127) (100,127)`. Legacy files may omit the entire sequence. The wheel is centered at 8192, least significant seven bits first. The declared range is ±12 semitones. The GRM path supports fretted upward bends of 0–3 semitones and their release, subject to the physical model. Convert wheel position with `(value - 8192) * 12 / 8191`.
 
-- CC21 取 0–127。0 放开，127 全闷，1–126 按 127 归一化写入 GRM 原生 feel.palm 和 feel.pressure。GRM 对压力插值并按 1/16 步长取整。当前为按发音设置、十六分格共享掌压，不能在一个持续音内任意改变压力。同格出现不同值且有中间深度时拒绝。0 与 127 的原有组合保持不变。Key Switch 模式先发 25，再用 CC21 指定中间值。
-- 新增 CC27 控制目标分音。0 恢复 GRM 默认，触弦泛音接受 2–12，捏弦泛音接受 2–8。每次发音前重发，普通音归零。能否激发和强度仍由 GRM 的拨弦位置与琴弦参数决定。
-- 三种推弦沿用独立 Pitch Bend。bendUp 在音长的 25% 到达目标并保持，bendRelease 在 25% 到达、60% 开始回落、85% 回中，prebendRelease 从目标起音、40% 开始回落、75% 回中。轨迹沿用 GRM articulation_tool.hpp 的预设。第一个轮值放在 Note On 同 tick 之后，离线引擎会在预推起音时应用。关音后立即回中。
+The original bend uses 32 points. Custom curves interpolate between points and hold the final point until note-off. For the first point of a prebend, send the wheel value immediately after note-on at the same tick. The offline renderer applies the initial offset at the attack.
 
-运行 python3 player.py expression.json NewTake 和 python3 vg_midi.py NewTake/Left.mid --render ReplayTake。若需要 Key Switch，加 --keyswitch 到第一条命令。旧版 bend 的曲线和默认音色不变。
+| Score gesture | Timing as a fraction of note duration |
+| --- | --- |
+| `bendUp` | Reach the target at 25% and hold |
+| `bendRelease` | Reach it at 25%, release from 60% and return by 85% |
+| `prebendRelease` | Start at the target, release from 40% and return by 75% |
 
-### Phase 4 可选释放控制
-按弦发送 CC72，0 让随后触发的音在 Note Off 时快速收音，64 恢复自然释放。每个音在 Note On 锁存该状态。Note Off 力度 100 以上也会快速收音。编码器在使用此功能的段落中为每个音明确发送 CC72，并用释放力度 120 冗余标记收音。手动取消时请同时移除这两项，或使用 phase4/edit_midi.py --choke off。没有标记时默认自然释放。与 CC21 的掌根压力、CC20 的死音独立。
+At a shared tick, end the previous note and switches, center the old bend, set switches or CC values, send the new note-on and then its bend points. End every note and return every active bend to center.
+
+## File format and versions
+
+The writer produces a single-track SMF 0 file at 960 PPQ, fixed 4/4, 40–240 BPM and 1–256 whole bars. Tick zero carries an FF 01 text marker such as `VG-MIDI/1.0 seed=42`, per-string RPN setup, one FF 51 tempo and FF 58 meter. Seeds range from 0 to 2147483647. FF 2F marks the score end, excluding the audio tail.
+
+The decoder accepts positive PPQ, running status and zero-velocity note-on as note-off. Unmarked legacy files default to seed 42, which can change the right take or a custom performance. Unknown protocol versions, uncleared bends, overlapping string notes, out-of-range values, truncated events and unsupported messages fail validation.
+
+**VG-MIDI/1.1** adds graded palm pressure and explicit harmonic partials. Scores that use neither extension still write 1.0. The 1.1 reader accepts both versions. Keep the marker when exporting from a DAW.
+
+- CC21 values 1–126 are normalized by 127. The offline renderer shares pressure within a sixteenth step and rejects conflicting intermediate depths. The model interpolates pressure in sixteenth increments. In keyswitch mode, send key 25 followed by the desired CC21 value.
+- Send CC27 before each note, resetting it to zero for ordinary notes. Touch harmonics accept partials 2–12 and default to 2. Pinch harmonics accept 2–8 and otherwise follow pick position. String and pick geometry determine the resulting strength.
+
+Try `expression.json` in place of `demo.json` to hear the extensions. Keep the two encodings on separate instruments when comparing them. Other synthesizers may play keyswitches as bass notes. Avoid destructive quantization, channel remapping and transposition. Revalidate exports because SMF 1, tempo changes, metadata loss and reordered events can prevent exact replay.

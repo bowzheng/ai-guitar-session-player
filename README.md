@@ -1,74 +1,82 @@
 # Virtual Guitar
 
-从和弦和节奏生成物理建模电吉他。每次生成两条独立 DI、合并试听、逐弦 MIDI 和可复现的演奏事件。Logic Pro 负责效果和并轨。离线引擎无需启动 Logic。
+**Bowen Zheng · Audio Unit 0.5.2 for macOS**
 
-## 在另一台 Mac 安装
+Play a physically modeled electric guitar in Logic Pro or generate editable guitar parts from chords and rhythm patterns. Each guitar uses one instrument track. The model produces a dry pickup signal. Add amps, cabinets and pedals in Logic.
 
-将源码解压到任意可写目录，或用已授权的 GitHub 账号克隆此私有仓库。不要把同一份已编译程序在两种 CPU 之间复制。在项目根目录执行下列命令。
+![Virtual Guitar showing the six strings, input mode, pickup and articulation controls](docs/virtual-guitar.png)
+
+## Choose a workflow
+
+| Goal | Start here |
+| --- | --- |
+| Play a MIDI keyboard or draw notes | [Install the Audio Unit and choose a Logic patch](phase5/README.md) |
+| Generate a part from chords | [Install the command-line tools](#generate-a-take) |
+| Write a specific riff or lead | [Score format, fingerings and articulation](phase1/README.md) |
+| Edit individual strings and bends | [VG-MIDI event reference](phase1/MIDI.md) |
+| Change the release of selected notes | [Real-time playback and MIDI editing](phase4/README.md) |
+
+## Play in Logic Pro
+
+Use macOS 14 or later with Xcode Command Line Tools and a C++23 compiler. Build on each Mac for its own CPU architecture. Run the following commands at the repository root. Set `TAKES` to a writable media folder, preferably on your external drive.
+
+```bash
+export TAKES="/Volumes/Your SSD/Virtual Guitar/Takes"
+mkdir -p "$TAKES"
+export TMPDIR="$TAKES"
+bash phase4/au/build.sh "$TAKES/AU-build" --install
+auval -v aumu Vg04 BwZg
+```
+
+Create a software instrument track and select **AU Instruments → Bowen Zheng → Virtual Guitar → Mono**. Start in **Auto** for ordinary MIDI. For an existing per-string performance, select **VG-MIDI**, set **MIDI Out Channel** to **All**, and keep both Articulation and Release on **As played**. Keep all six MIDI channels together. The instrument reads the controllers directly without Scripter.
+
+The plug-in and the command-line skill install separately. [The Logic guide](phase5/README.md) covers offline builds, presets, effects and validation.
+
+## Generate a take
+
+Use Python 3.9 or later and a C++20 compiler. On macOS, run `xcode-select --install` if the compiler is missing. With `TAKES` and `TMPDIR` set as above, run the installer at the repository root. It builds the engine and real-time host, runs the regression suite and installs the skill for the current user. Generation uses the Python standard library and works offline.
 
 ```bash
 bash install.sh
+VG="${CODEX_HOME:-$HOME/.codex}/skills/virtual-guitar"
+python3 "$VG/scripts/play.py" "$TAKES/Rock01" C G Am F --bpm 135 --style rock
+python3 "$VG/scripts/play.py" "$TAKES/Funk01" Em9 A13 --bpm 100 --style funk
+python3 "$VG/scripts/player.py" "$VG/scripts/lead.json" "$TAKES/Lead01"
 ```
 
-需要 Python 3.9+ 及支持 C++20 的 Xcode Command Line Tools。缺编译器时运行 xcode-select --install。安装时会在本机重新编译，跑三种演奏样例和固定种子复现测试，通过后安装到当前 CODEX_HOME 的 skills/virtual-guitar（默认 ~/.codex/skills/virtual-guitar）。可重复执行。运行时使用标准库，无需联网或挂载原 SSD。新开 Codex 对话即可尝试：
+In a new Codex session, try this request.
 
-> $virtual-guitar 用 Em9 和 A13 做两小节 100 BPM funk，保留 MIDI 和 DI。
+> $virtual-guitar Make a two-bar funk loop with Em9 and A13 at 100 BPM. Keep the MIDI and dry guitar tracks.
 
-从任意目录也可以直接运行：
+Use a new directory for every take. `play.py` refuses to overwrite a take. The lower-level `player.py` can replace files. Each run produces independent left and right performances, a stereo DI preview, MIDI, and performance data. Use one side for a single guitarist. For double tracking, place the two mono files at the same start position and pan them apart. Leave the final bar for decay.
 
-```bash
-VG="${CODEX_HOME:-$HOME/.codex}/skills/virtual-guitar"
-python3 "$VG/scripts/play.py" "Take01" C G Am F --bpm 135 --style rock
-python3 "$VG/scripts/play.py" "Take02" Em9 A13 --bpm 100 --style funk
-python3 "$VG/scripts/player.py" "$VG/scripts/lead.json" "Take03"
-```
+For the rock example, the open chords start at bar 5. The audio lasts 16 seconds and ends at the start of bar 10. Check the stereo image and the mono sum. The default Logic chains are Brit and Clean for funk, US Metal for rock rhythm and Warm British Combo for blues leads.
 
-每次使用新输出目录。play.py 拒绝覆盖。player.py 是底层接口，会重写同名文件。格式详见 [演奏说明](phase1/README.md)。4/4、标准调弦、每小节 16 格。编辑 phase1/preferences.json 管理默认速度、种子、扫弦和切音时长。Logic 音色和声像给 Skill 读取，优先采用用户指令。Funk 用 Brit and Clean，Rock 节奏用 US Metal，Blues 主音用 Warm British Combo。
+## Reproduce and compare performances
 
-## 同步和验收
-
-- Git 克隆运行 bash update.sh，仅在干净的 main 分支快进拉取，再构建、测试和更新 Skill。源码 ZIP 请解压到新目录重新安装。修改配置后在源仓库提交并推送，再在其他电脑更新。没有定时后台同步。
-- 每台 Mac 运行 bash test.sh（先完成安装）。测试会生成三套临时样例，检查 120 组和弦、MIDI 配对与推弦复位、双轨交织、非静音、时长及同机可重复性。记录平台与音频摘要，跨 CPU 的浮点差异可能导致摘要不同。
-- Logic 验收用 C G Am F 的 135 BPM rock。两条单声道文件从第 1 小节同时导入，第 5 小节进入开放和弦，第 10 小节结束。加 US Metal，各自左右声像，确认 16 秒、48 kHz、24 bit，听两轨和单声道合并。Logic 音色需本机音色库。该步骤须在界面操作，脚本不会控制 Logic。
-- 在 iCloud 中保存包含音频的 Logic 工程，旁边建同名 Takes 文件夹存源谱、MIDI 和干声。等同步完成再从另一台打开。不要同时编辑同一工程。仓库不存歌曲素材。
-- phase0 为早期对照测试，选用时额外需要 NumPy，运行 bash phase0/check.sh 会重新生成七组干声、内置音箱和房间处理文件。日常用 phase1 即可。
-
-## 来源和许可
-
-项目按 AGPL-3.0-or-later 提供。已附构建所需的上游头文件和许可证，保留原作者标注。
-
-- [GRM Guitar](https://github.com/innermost47/grm-guitar-vst/tree/63ea7aca608fb39ff428171a35c2d0a17b5d99d1)
-- [cppgrm](https://github.com/innermost47/cppgrm/tree/385ae0d51170c29705c078cb91f15f8aae4e6093)
-
-## MIDI 协议 v1.0
-
-参阅 [协议、单轨奏法表与回放命令](phase1/MIDI.md) 和 [机器可读映射](phase1/protocol.json)。安装后可用 vg_midi.py 从 MIDI 直接重建一把吉他的 DI。示例 demo.json 支持默认 CC 与 --keyswitch 两种导出。
-
-## Phase 2 · 首批奏法预览
-
-[六小节演奏谱](phase1/expression.json) 使用分级掌根制音、三种推弦轨迹及指定分音。只使用 GRM 原有演奏模型。详见 [谱面字段](phase1/README.md) 与 [MIDI 扩展](phase1/MIDI.md)。在本分支运行 bash install.sh，回到 main 后重新安装即可切换稳定版。update.sh 只更新 main 分支。
-
-## Phase 3 · 演奏风格与智能指法
-
-新安装后，按需给 play.py 加上 --feel funk、rock、blues 或 hard。--style 选择节奏模板，--feel 决定演奏。已有 JSON 谱面保持原行为。新建 --style funk 默认采用试听版 C，rock、verse 和 chorus 默认使用 Rock B 的重音和闷音处理。用 --feel legacy 恢复旧版演奏。新写 Blues 主音谱时，技能默认使用 Blues B 的力度和时序。[演奏说明](phase1/README.md) 包含自动扫弦、断奏、位置偏好和 Hard Rock B 版回放方法。
+Edit `phase1/preferences.json` to set defaults, then reinstall. The rhythm template comes from `--style`. The performance comes from `--feel`. New funk takes use the C performance and rock, verse and chorus use Rock B. Use `--feel legacy` for the original timing and dynamics.
 
 ```bash
-VG="${CODEX_HOME:-$HOME/.codex}/skills/virtual-guitar"
 python3 "$VG/scripts/play.py" "$TAKES/Funk03" Em9 A13 Dmaj7 B7 --bpm 100 --style funk --seed 310
 python3 "$VG/scripts/player.py" "$VG/scripts/rock_b.json" "$TAKES/RockB"
 python3 "$VG/scripts/player.py" "$VG/scripts/blues_b.json" "$TAKES/BluesB"
+python3 -B phase1/phase3_demo.py "$TAKES/Phase3-Funk"
+python3 -B phase1/phase3_pairs.py "$TAKES/Phase3-Pairs"
 ```
 
-运行前将 TAKES 设为你的媒体目录。用相同的 --seed 和 --voicing 对比 --humanize 0 和 1，可以单听演奏变化。
+The funk preview switches every 12 seconds between the original, compact voicings, the funk performance and a 12th-fret preference. Compare all four through the same clean channel strip. The paired rock and blues demos check that the notes, strings, frets, gestures and palm depths match across versions. Use two US Metal tracks at 135 BPM for rock and the left take at 100 BPM for blues. Match loudness before comparing.
 
-通过 `python3 -B phase1/phase3_demo.py "$TAKES/Phase3-Funk"` 生成同一节奏的四段干声，需要新的输出目录。Compare_DI.wav 每 12 秒切换一版。A 保留原版，B 仅换紧凑指法，C 加入 Funk 演奏，D 将偏好把位移到第 12 品。用 100 BPM 和同一条 Brit and Clean 音轨试听。试听脚本不会启动 Logic。
+See the [articulation demos](phase1/phase2_demos/README.md) for the four eight-bar test pieces. The earlier `bash phase0/check.sh` comparison requires NumPy and regenerates seven sets of DI, amp and room examples.
 
-运行 `python3 -B phase1/phase3_pairs.py "$TAKES/Phase3-Pairs"` 可在新目录生成 Rock 和 Blues 的 A/B 干声、MIDI 和谱面。A 使用 Phase 2 原谱，B 仅增加对应的 feel。脚本会核对两版的音数、弦、品位、演奏技法和制音深度。Rock 用 135 BPM、US Metal 双轨，左右分别置于 −64 和 +63。Blues 用 100 BPM、Warm British Combo，仅使用 Left。每版 8 小节加 1 小节尾音。试听时将 Logic 导出后的各段分别用固定增益调至 −22 LUFS。
+## Maintenance
 
-## Phase 4 · 实时演奏与四段验证
+- On a clean `main` checkout, `bash update.sh` fetches a fast-forward update and reinstalls the skill. On `phase5/playable`, use `git pull --ff-only` followed by `bash install.sh`. Rebuild the AU separately after plug-in changes.
+- Run `bash test.sh` after building the engine. It checks voicings, MIDI events, pitch resets, performance expression, note editing, bilingual directions and deterministic audio. PCM hashes can differ between CPU architectures.
+- Keep songs, recordings and Logic projects on the media drive. To move between Macs, consolidate project audio, keep scores and MIDI beside the project and wait for the transfer to finish before editing on the second Mac.
 
-[Virtual Guitar AU、可选制音与 MIDI 编辑](phase4/README.md)。以 Chinese Football《夏日限定女朋友》的前奏、16 小节主歌、16 小节副歌和完整间奏独奏检验工作流。共 65 小节。音频、分轨谱和 Logic 工程只保存在媒体盘。
+## License and upstream code
 
-## Phase 5 · 键盘演奏与 Logic 音色库
+Virtual Guitar is distributed under [AGPL-3.0-or-later](LICENSE). The repository includes the required upstream headers and attribution.
 
-[安装、普通 MIDI 自动分弦、面板、音色及验证](phase5/README.md)。在 Logic 的乐器插槽选择 AU Instruments → Bow Zheng → Virtual Guitar → Mono。也可用配套的 Logic 用户音色加载整条效果链。
+- [GRM Guitar at 63ea7aca](https://github.com/innermost47/grm-guitar-vst/tree/63ea7aca608fb39ff428171a35c2d0a17b5d99d1) · [license](phase0/grm/LICENSE)
+- [cppgrm at 385ae0d5](https://github.com/innermost47/cppgrm/tree/385ae0d51170c29705c078cb91f15f8aae4e6093) · [license](phase0/cppgrm/LICENSE)
