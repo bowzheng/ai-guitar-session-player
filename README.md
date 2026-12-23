@@ -4,6 +4,14 @@
 
 Bowen Zheng · Audio Unit 0.5.2 for macOS
 
+## Logic Pro demo · 54 seconds
+
+Unmute the video to hear Virtual Guitar play an excerpt from “Summer Limited Girlfriend” by Chinese Football. Watch the rhythm guitar on the left and the lead on the right as Logic Pro plays both MIDI tracks.
+
+https://github.com/user-attachments/assets/a5630933-ea7f-4ae6-995f-b71d1f596f92
+
+## How it works
+
 **A physically modeled electric guitar.** The GRM engine simulates how each of the six strings vibrates and decays. Pick harder, ease off a palm mute or let one string ring through a bend, and the model responds to those changes for a more lifelike sound.
 
 **Direct AI control.** Give Codex chords, a rhythm and playing instructions. With the Virtual Guitar skill, Codex chooses strings and frets, shapes each attack and release, and generates editable MIDI and dry guitar audio.
