@@ -2,7 +2,7 @@
 
 **AI-assisted guitar performance for Logic Pro**
 
-Bowen Zheng · Audio Unit 0.5.2 for macOS
+Bowen Zheng · Audio Unit 0.5.3 for macOS
 
 ## Logic Pro demo · 54 seconds
 
@@ -34,7 +34,7 @@ https://github.com/user-attachments/assets/a5630933-ea7f-4ae6-995f-b71d1f596f92
 | Harmonics | Touch and pinch harmonics with a choice of partials |
 | Feel and dynamics | Note timing, duration, attack strength, humanized timing and velocity, and two independent takes for double tracking |
 
-![Virtual Guitar showing the six strings, input mode, pickup and articulation controls](docs/virtual-guitar.png)
+![Virtual Guitar showing the active fret and playing technique on each string](docs/virtual-guitar.png)
 
 ## Choose a workflow
 

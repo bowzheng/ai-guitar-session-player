@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include "grm/core/engine.hpp"
+#include "string_display.hpp"
 #include <cstdint>
 #include <span>
 #include <stdexcept>
@@ -24,6 +25,7 @@ class VGProcessor {
     void advance(float* out,unsigned n) noexcept { render(out,n); }
     struct String {
         int key = -1;
+        vg::StringDisplay display{};
         int art = 0, palm = 0, partial = 0, vibrato = 0;
         bool nextChoke = false, choke = false, up = false, released = false, fresh = false;
     };
@@ -73,9 +75,17 @@ class VGProcessor {
         const int from=v.what.fret;
         const bool linked=(art==2 || art==3) && s.key>=0 && v.active && from!=fret;
         ++e.string_gen_[i];
+        // Record the executed attack, including fallbacks for unlinked notes.
+        // Later controllers prepare the next attack and must not relabel this one.
+        using A = vg::Attack;
+        using D = vg::StringDisplay;
+        auto& display=s.display;
+        display={};
         if(linked && art==3 && from && fret) {
+            display.attack=from<fret ? A::SlideUp : A::SlideDown;
             e.finger_to(i,from,fret,velocity/127.,true);
         } else if(linked || art==4) {
+            display.attack=linked ? (from<fret ? A::Hammer : A::Pull) : A::Tap;
             e.start(FrettingHand::contact(*model,i,linked?from:0,fret,effort,!linked,palm));
         } else {
             const double pick=model->s.pluck;
@@ -85,6 +95,8 @@ class VGProcessor {
             auto p=FrettingHand::pluck(*model,i,fret,model->y0[i][fret]/Y_REF*effort,
                                         model->tau[i][fret],at,models::Kind::strike,palm);
             p.up=s.up;
+            display.attack=art==1 ? A::Dead : art==5 ? A::Harmonic : art==6 ? A::Pinch : A::Pick;
+            if(s.up) display.flags|=D::Up;
             e.start(p);
             if(art==1) e.schedule(DEAD_TOUCH,i,nullptr);
             if(art==5) v.touch(1./(s.partial>=2?s.partial:2),TOUCH_DAMP,TOUCH_HOLD_S);
@@ -93,6 +105,8 @@ class VGProcessor {
         v.note=s.key=key;
         v.note_channel=i+1;
         s.choke=fastRelease || s.nextChoke; s.released=false;
+        if(palm && display.attack!=A::SlideUp && display.attack!=A::SlideDown) display.flags|=D::Palm;
+        if(s.choke) display.flags|=D::Choke;
         s.fresh=true;
         e.wheel_vibrato_[i+1]=s.vibrato/32.;
         e.follow_wheels(v,true);
@@ -234,6 +248,18 @@ public:
     }
     int held(int i) const noexcept { return strings.at(i).key; }
     int fret(int i) const noexcept { return engine->shown_fret.at(i).load(); }
+    vg::StringDisplay display(int i) const noexcept {
+        if(held(i)<0) return {};
+        auto d=strings[i].display;
+        d.fret=static_cast<int16_t>(fret(i));
+        if(d.fret>0 && d.fret<NUM_FRETS){
+            const bool bendable=model->bend_reach[i][d.fret]>0;
+            if(bendable && engine->wheel_bend_[i+1]>0) d.flags|=vg::StringDisplay::Bend;
+            if((bendable || model->nylon(i)) && engine->wheel_vibrato_[i+1]>0)
+                d.flags|=vg::StringDisplay::Vibrato;
+        }
+        return d;
+    }
     int recoveries() const noexcept { return engine->recoveries(); }
     double cents(int i) const noexcept { return engine->string_cents(i); }
 };

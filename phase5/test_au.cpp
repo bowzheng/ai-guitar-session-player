@@ -54,7 +54,14 @@ int main(int argc,char** argv){
                 vg::Status view{};bytes=sizeof(view);
                 CHECK(AudioUnitGetProperty(au,vg::Display,0,0,&view,&bytes));
                 assert(view.mode==1);
-                for(int n:view.frets)assert((n>=0)==(b==1));
+                vg::Performance live{};bytes=sizeof(live);
+                CHECK(AudioUnitGetProperty(au,vg::PerformanceDisplay,0,0,&live,&bytes));
+                assert(bytes==sizeof(live) && live.mode==view.mode);
+                for(int s=0;s<6;s++){
+                    assert(live.strings[s].fret==view.frets[s]);
+                    if(b==1)assert(view.frets[s]>=0);
+                    else assert(live.strings[s]==vg::StringDisplay{});
+                }
             }
             for(float x:pcm){assert(std::isfinite(x));energy[i]+=x*x;}
         }

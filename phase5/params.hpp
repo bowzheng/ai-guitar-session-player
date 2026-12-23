@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include <array>
+#include "../phase4/string_display.hpp"
 namespace vg {
 enum ID {Output,Input,Pickup,Palm,Choke,Gesture,Tone,Count};
 struct Definition { const char* name; float initial,maximum; const char* labels[7]; };
@@ -22,4 +23,11 @@ constexpr Patch patches[]={
 };
 constexpr unsigned int Display=65005;
 struct Status {int frets[6];int mode;};
+// Keep the original property layout for hosts with the old panel loaded.
+constexpr unsigned int PerformanceDisplay=65006;
+struct Performance {
+    StringDisplay strings[6]{};
+    int mode=0;
+    bool operator==(const Performance&) const = default;
+};
 }

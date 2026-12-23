@@ -25,14 +25,17 @@ class VirtualGuitar final : public ausdk::MusicDeviceBase {
     std::unique_ptr<grmg::VGProcessor> guitar;
     std::array<grmg::VGMessage,4096> queue{};
     grmg::Keyboard keyboard;
-    std::atomic<int> indicator[6]{}, routing{0};
+    static_assert(std::atomic<vg::StringDisplay>::is_always_lock_free);
+    std::atomic<vg::StringDisplay> indicator[6]{};
+    std::atomic<int> routing{0};
     size_t count=0;
     bool firstSlice=true, panic=false, playing=false, haveTime=false;
     double expected=0;
     void clear() {
         count=0; panic=playing=haveTime=false;
         firstSlice=true;keyboard.reset();
-        for(auto& i:indicator)i.store(-1);
+        for(auto& i:indicator)i.store({});
+        routing.store(0);
         if(guitar) guitar->reset();
     }
 public:
@@ -94,6 +97,9 @@ public:
         SetAFactoryPresetAsCurrent(presets[idx]);return noErr;
     }
     OSStatus GetPropertyInfo(AudioUnitPropertyID id,AudioUnitScope s,AudioUnitElement e,UInt32& size,bool& writable)override{
+        if(id==vg::PerformanceDisplay && !s && !e){
+            size=sizeof(vg::Performance);writable=false;return noErr;
+        }
         if((id==kAudioUnitProperty_CocoaUI || id==vg::Display) && !s && !e){
             size=id==vg::Display?sizeof(vg::Status):sizeof(AudioUnitCocoaViewInfo);
             writable=false;return noErr;
@@ -108,9 +114,14 @@ public:
             view->mCocoaAUViewClass[0]=CFSTR("BWVGPanelFactory05");
             CFRetain(view->mCocoaAUViewClass[0]);return noErr;
         }
+        if(!s && !e && id==vg::PerformanceDisplay){
+            auto* v=static_cast<vg::Performance*>(data);
+            for(int i=0;i<6;i++)v->strings[i]=indicator[i].load(std::memory_order_relaxed);
+            v->mode=routing.load(std::memory_order_relaxed);return noErr;
+        }
         if(!s && !e && id==vg::Display){
             auto* v=static_cast<vg::Status*>(data);
-            for(int i=0;i<6;i++)v->frets[i]=indicator[i].load(std::memory_order_relaxed);
+            for(int i=0;i<6;i++)v->frets[i]=indicator[i].load(std::memory_order_relaxed).fret;
             v->mode=routing.load(std::memory_order_relaxed);return noErr;
         }
         return MusicDeviceBase::GetProperty(id,s,e,data);
@@ -178,7 +189,7 @@ public:
         // without crossfading from the previous patch on the first attack.
         if(firstSlice){guitar->reset();firstSlice=false;}
         keyboard.process(*guitar,data,n,{queue.data(),used},std::lround(value(vg::Input)),art);
-        for(int i=0;i<6;i++)indicator[i].store(guitar->held(i)<0?-1:guitar->fret(i),std::memory_order_relaxed);
+        for(int i=0;i<6;i++)indicator[i].store(guitar->display(i),std::memory_order_relaxed);
         routing.store(keyboard.isTagged()?2:1,std::memory_order_relaxed);
         for(size_t i=used;i<count;i++){queue[i-used]=queue[i];queue[i-used].offset-=n;}
         count-=used;

@@ -18,10 +18,50 @@ static void text(NSString* label,CGFloat x,CGFloat y,CGFloat size,unsigned color
 }
 static NSString* title(const char* s){return [NSString stringWithUTF8String:s];}
 
+// Compose labels only on the UI thread. Use the full names whenever they fit.
+static NSString* technique(vg::StringDisplay d, bool compact=false){
+    using A=vg::Attack;
+    using D=vg::StringDisplay;
+    NSString* attack=nil;
+    bool picked=false;
+    switch(d.attack){
+        case A::Pick: picked=true; break;
+        case A::Dead: attack=compact?@"Dead":@"Dead Note";picked=true;break;
+        case A::Hammer: attack=@"Hammer-on";break;
+        case A::Pull: attack=@"Pull-off";break;
+        case A::SlideUp: attack=@"Slide Up";break;
+        case A::SlideDown: attack=@"Slide Down";break;
+        case A::Tap: attack=@"Tap";break;
+        case A::Harmonic: attack=compact?@"Harm.":@"Harmonic";picked=true;break;
+        case A::Pinch: attack=compact?@"Pinch":@"Pinch Harmonic";picked=true;break;
+    }
+    NSMutableArray<NSString*>* parts=[NSMutableArray array];
+    if(attack)[parts addObject:attack];
+    if(d.has(D::Palm))[parts addObject:compact?@"PM":@"Palm Mute"];
+    if(d.has(D::Bend))[parts addObject:@"Bend"];
+    if(d.has(D::Vibrato))[parts addObject:compact?@"Vib":@"Vibrato"];
+    if(!parts.count){
+        [parts addObject:d.has(D::Up)?@"Upstroke":@"Downstroke"];
+        picked=false;
+    }
+    if(d.has(D::Choke))[parts addObject:@"Choke"];
+    NSString* label=[parts componentsJoinedByString:compact?@"·":@" · "];
+    return picked?[label stringByAppendingString:d.has(D::Up)?@" ↑":@" ↓"]:label;
+}
+static void drawTechnique(vg::StringDisplay d,CGFloat y){
+    NSString* label=technique(d);
+    NSFont* font=[NSFont systemFontOfSize:12.5 weight:NSFontWeightSemibold];
+    auto width=[&](){return [label sizeWithAttributes:@{NSFontAttributeName:font}].width;};
+    constexpr CGFloat room=162;
+    if(width()>room)label=technique(d,true);
+    CGFloat size=width()>room ? 12.5*room/width() : 12.5;
+    text(label,562,y-size*.58,size,0x85ddba);
+}
+
 @interface BWVGPanel05 : NSView {
     AudioUnit unit;
     NSTimer* timer;
-    vg::Status status;
+    vg::Performance status;
     NSControl* controls[vg::Count];
     float values[vg::Count];
     NSSegmentedControl* bank;
@@ -66,7 +106,6 @@ static NSString* title(const char* s){return [NSString stringWithUTF8String:s];}
         controls[i]=c;
         [self addSubview:c];
     }
-    for(int& n:status.frets)n=-1;
     [self refresh];
     return self;
 }
@@ -100,9 +139,9 @@ static NSString* title(const char* s){return [NSString stringWithUTF8String:s];}
         if(same)selected=k;
     }
     if(bank.selectedSegment!=selected)bank.selectedSegment=selected;
-    vg::Status current{};UInt32 size=sizeof(current);
-    if(AudioUnitGetProperty(unit,vg::Display,0,0,&current,&size)==noErr && size==sizeof(current) &&
-       memcmp(&current,&status,size)){status=current;changed=YES;}
+    vg::Performance current{};UInt32 size=sizeof(current);
+    if(AudioUnitGetProperty(unit,vg::PerformanceDisplay,0,0,&current,&size)==noErr &&
+       size==sizeof(current) && current!=status){status=current;changed=YES;}
     if(changed)self.needsDisplay=YES;
 }
 - (void)write:(int)i value:(float)v {
@@ -132,23 +171,26 @@ static NSString* title(const char* s){return [NSString stringWithUTF8String:s];}
     text(@"Virtual Guitar",68,13,24,white);
     text(@"BOWEN ZHENG    /    PHYSICAL MODEL    05",70,44,9,sub,YES);
     box(NSMakeRect(24,75,712,144),10,0x0c1618);
-    const int x0=83,step=33;
+    const int x0=83,step=24;
+    box(NSMakeRect(550,86,1,104),0,0x354340);
+    text(@"TECHNIQUE",562,195,10,sub,YES);
     for(int f=0;f<=19;f++){
         int x=x0+f*step;
         box(NSMakeRect(x,88,f?1:3,99),0,f?0x384747:0xc7bba4);
         if(f==3 || f==5 || f==7 || f==9 || f==12 || f==15 || f==17 || f==19){
-            for(int i=0;i<(f==12?2:1);i++)box(NSMakeRect(x-20,f==12?116+i*36:134,7,7),4,0x465553);
-            text([NSString stringWithFormat:@"%d",f],x-(f>9?24:20),195,10,sub,YES);
+            for(int i=0;i<(f==12?2:1);i++)box(NSMakeRect(x-step/2-3,f==12?116+i*36:134,7,7),4,0x465553);
+            text([NSString stringWithFormat:@"%d",f],x-step/2-(f>9?6:3),195,10,sub,YES);
         }
     }
     NSArray* strings=@[@"E",@"A",@"D",@"G",@"B",@"e"];
     for(int s=0;s<6;s++){
         int y=182-s*18;
-        int f=status.frets[s];
+        int f=status.strings[s].fret;
         text(strings[s],38,y-8,12,f<0?sub:green,YES);
         box(NSMakeRect(x0,y,19*step,.65+.21*(5-s)),0,0x8d9489);
         if(f>=0 && f<=19){
-            int x=x0+f*step-16;
+            drawTechnique(status.strings[s],y);
+            int x=x0+f*step-(f?step/2:16);
             box(NSMakeRect(x-8,y-8,17,17),8.5,gold);
             text([NSString stringWithFormat:@"%d",f],x-(f>9?6:3),y-6,10,0x102022,YES);
         }

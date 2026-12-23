@@ -9,7 +9,7 @@
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleVersion</key>
-	<string>6</string>
+	<string>7</string>
 	<key>NSPrincipalClass</key>
 	<string>BWVGPanelFactory05</string>
 </dict>

@@ -1,4 +1,4 @@
-# Playing Virtual Guitar 0.5.2 in Logic Pro
+# Playing Virtual Guitar 0.5.3 in Logic Pro
 
 ## Install on a Mac
 
@@ -39,6 +39,8 @@ Each panel voice loads guitar parameters. Select the voice before adjusting the 
 | Hard Rock | Bridge | 9.6 | 0.76 | 68% | US Metal |
 
 ## Play and edit one guitar per track
+
+**Live techniques.** Each active string shows its fret and an English technique label at the right edge of the fretboard. The arrows ↓ and ↑ show pick direction. Hammer-ons, pull-offs and slides follow the actual transition between notes. A disconnected legato note displays the pick stroke the engine played. A bend updates as the pitch wheel moves. Palm muting, vibrato and a scheduled choke can appear together. Long combinations use PM for palm mute and Vib for vibrato. A string clears when the note ends, including after a sustain pedal release.
 
 **Keyboard.** Use Auto or Keyboard for a controller or ordinary piano roll. The instrument assigns notes 40–83 to six strings in standard tuning, frets 0–19. The fretboard shows active notes. Unplayable notes may be omitted. Stagger chord onsets to create a strum. CC64 sustains notes, CC1 adds vibrato to the next note and the pitch wheel bends up by two semitones. Moving it back releases the bend.
 
