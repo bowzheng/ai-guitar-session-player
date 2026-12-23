@@ -4,9 +4,27 @@
 
 Bowen Zheng · Audio Unit 0.5.2 for macOS
 
-Give Codex a chord progression, a rhythm and a playing style. The Virtual Guitar skill generates editable MIDI and dry audio. You can also play the physically modeled guitar with a MIDI keyboard.
+**A physically modeled electric guitar.** The GRM engine simulates how each of the six strings vibrates and decays. Pick harder, ease off a palm mute or let one string ring through a bend, and the model responds to those changes for a more lifelike sound.
 
-Use one instrument track per guitar and add amps, cabinets and pedals in Logic.
+**Direct AI control.** Give Codex chords, a rhythm and playing instructions. With the Virtual Guitar skill, Codex chooses strings and frets, shapes each attack and release, and generates editable MIDI and dry guitar audio.
+
+**Play directly in Logic Pro.** Load **AU Instruments → Bowen Zheng → Virtual Guitar → Mono** on a software instrument track. Use one track per guitar for all techniques. Play from a MIDI keyboard or import the generated performance, then add Logic’s amps, cabinets and pedals.
+
+**Edit the MIDI.** Change pitch, timing, length and velocity in the Piano Roll. Use [MIDI controllers and pitch bend](phase1/MIDI.md) to adjust articulations, mute depth, releases and bends. In generated parts, each string uses its own MIDI channel (1–6). When moving a note, move its controller and bend events with it.
+
+## Guitar techniques you can ask Codex to play
+
+> $virtual-guitar Play Em9 and A13 at 100 BPM. Alternate downstrokes and upstrokes in sixteenths. Mix tight dead strokes with ringing chords, accent beats two and four, and mute the last chord just before the next bar.
+
+| What the AI can control | Playing techniques and choices |
+| --- | --- |
+| Picking and strumming | Single notes, downstrokes, upstrokes, alternate picking, strum direction and speed, accents and syncopated funk chops |
+| Chords and fingerings | Double stops, power chords, arpeggios, inversions, compact or full voicings, and exact string and fret choices |
+| Muting and release | Open ringing notes, variable palm muting, left-hand dead notes and muted strums, staccato and fast stops on selected notes |
+| Legato and tapping | Hammer-ons, pull-offs, slides up and down, and tapping |
+| Bends and vibrato | Bend and hold, bend and release, pre-bend and release, bending one string while another rings, and adjustable vibrato depth |
+| Harmonics | Touch and pinch harmonics with a choice of partials |
+| Feel and dynamics | Note timing, duration, attack strength, humanized timing and velocity, and two independent takes for double tracking |
 
 ![Virtual Guitar showing the six strings, input mode, pickup and articulation controls](docs/virtual-guitar.png)
 
