@@ -17,3 +17,12 @@ __pycache__/
 /takes/
 *.local.json
 /phase4/host
+
+# Build products and local developer tools
+.ruff_cache/
+*.component/
+*.aupreset
+*.patch/
+*.dSYM/
+*.o
+/build/

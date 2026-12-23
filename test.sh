@@ -14,6 +14,7 @@ python3 "$base/test_protocol.py"
 python3 "$base/test_expression.py"
 python3 "$base/test_performance.py"
 python3 "$base/../phase4/test_edit.py"
+python3 "$base/../phase4/test_describe.py"
 python3 "$base/play.py" Replay C G Am F --style rock --seed 135 --bpm 135
 python3 - <<'PY'
 import wave,platform,hashlib,json
