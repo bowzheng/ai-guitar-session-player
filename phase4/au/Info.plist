@@ -12,7 +12,7 @@
 			<key>manufacturer</key>
 			<string>BwZg</string>
 			<key>name</key>
-			<string>Bow Zheng: Virtual Guitar</string>
+			<string>Bowen Zheng: Virtual Guitar</string>
 			<key>sandboxSafe</key>
 			<true/>
 			<key>subtype</key>
@@ -20,7 +20,7 @@
 			<key>type</key>
 			<string>aumu</string>
 			<key>version</key>
-			<integer>1281</integer>
+			<integer>1282</integer>
 		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
@@ -34,9 +34,9 @@
 	<key>CFBundlePackageType</key>
 	<string>BNDL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.5.1</string>
+	<string>0.5.2</string>
 	<key>CFBundleVersion</key>
-	<string>3</string>
+	<string>4</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 </dict>

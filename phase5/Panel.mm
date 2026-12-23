@@ -130,7 +130,7 @@ static NSString* title(const char* s){return [NSString stringWithUTF8String:s];}
     box(self.bounds,0,0x142222);
     for(int i=0;i<6;i++)box(NSMakeRect(25+i*5,22+(i%3)*4,2,27-(i%3)*4),1,gold);
     text(@"Virtual Guitar",68,13,24,white);
-    text(@"BOW ZHENG    /    PHYSICAL MODEL    05",70,44,9,sub,YES);
+    text(@"BOWEN ZHENG    /    PHYSICAL MODEL    05",70,44,9,sub,YES);
     box(NSMakeRect(24,75,712,144),10,0x0c1618);
     const int x0=83,step=33;
     for(int f=0;f<=19;f++){
