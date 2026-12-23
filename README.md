@@ -1,8 +1,12 @@
 # Virtual Guitar
 
-**Bowen Zheng · Audio Unit 0.5.2 for macOS**
+**AI-assisted guitar performance for Logic Pro**
 
-Play a physically modeled electric guitar in Logic Pro or generate editable guitar parts from chords and rhythm patterns. Each guitar uses one instrument track. The model produces a dry pickup signal. Add amps, cabinets and pedals in Logic.
+Bowen Zheng · Audio Unit 0.5.2 for macOS
+
+Give Codex a chord progression, a rhythm and a playing style. The Virtual Guitar skill generates editable MIDI and dry audio. You can also play the physically modeled guitar with a MIDI keyboard.
+
+Use one instrument track per guitar and add amps, cabinets and pedals in Logic.
 
 ![Virtual Guitar showing the six strings, input mode, pickup and articulation controls](docs/virtual-guitar.png)
 
