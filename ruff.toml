@@ -1,3 +1,0 @@
-target-version = "py39"
-line-length = 100
-extend-exclude = ["._*", "phase0/grm", "phase0/cppgrm"]
